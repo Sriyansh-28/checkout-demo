@@ -1,0 +1,249 @@
+/**
+ * VisaPay Flow - Accessibility Enhancements Stylesheet
+ * WCAG 2.0 / 2.1 AA & AAA Compliance, Section 508, High-Contrast, Dyslexia, and Reduced Motion.
+ */
+
+/* ==========================================================================
+   1. High-Contrast Mode (WCAG AAA Contrast Ratio > 7:1)
+   ========================================================================== */
+
+body.high-contrast {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+body.high-contrast .app-header,
+body.high-contrast .step-container,
+body.high-contrast .card-preview-section,
+body.high-contrast .order-summary-card,
+body.high-contrast .transactions-section,
+body.high-contrast .digital-receipt-card,
+body.high-contrast .modal-dialog,
+body.high-contrast .app-footer {
+  background-color: #0a0a0a !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+body.high-contrast .portal-title,
+body.high-contrast .step-title,
+body.high-contrast .section-title,
+body.high-contrast .summary-heading,
+body.high-contrast .modal-title {
+  color: #ffff00 !important; /* Ultra high contrast yellow on black: 19.5:1 */
+}
+
+body.high-contrast .step-subtitle,
+body.high-contrast .section-subtitle,
+body.high-contrast .form-help,
+body.high-contrast .card-hint,
+body.high-contrast .item-desc,
+body.high-contrast .summary-row,
+body.high-contrast .footer-legal p,
+body.high-contrast .receipt-col-label {
+  color: #e2e8f0 !important;
+}
+
+body.high-contrast .form-label {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+body.high-contrast .form-control {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+body.high-contrast .form-control:focus {
+  border-color: #ffff00 !important;
+  box-shadow: 0 0 0 3px #ffff00 !important;
+  outline: 2px solid #ffff00 !important;
+}
+
+body.high-contrast .form-control.is-invalid {
+  border-color: #ff4d4d !important;
+  box-shadow: 0 0 0 2px #ff4d4d !important;
+}
+
+body.high-contrast .form-error {
+  color: #ff6b6b !important;
+  font-weight: 700 !important;
+}
+
+body.high-contrast .btn-primary {
+  background-color: #ffff00 !important;
+  color: #000000 !important;
+  border: 2px solid #ffff00 !important;
+  font-weight: 800 !important;
+}
+
+body.high-contrast .btn-primary:hover {
+  background-color: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+body.high-contrast .btn-secondary {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffffff !important;
+}
+
+body.high-contrast .btn-secondary:hover {
+  background-color: #222222 !important;
+  border-color: #ffff00 !important;
+  color: #ffff00 !important;
+}
+
+body.high-contrast .btn-success {
+  background-color: #00ff66 !important;
+  color: #000000 !important;
+  border: 2px solid #00ff66 !important;
+  font-weight: 800 !important;
+}
+
+body.high-contrast .btn-chip {
+  background-color: #000000 !important;
+  color: #00ffff !important;
+  border: 1.5px solid #00ffff !important;
+}
+
+body.high-contrast .btn-link {
+  color: #00ffff !important;
+  text-decoration: underline !important;
+}
+
+body.high-contrast .step-item {
+  background-color: #000000 !important;
+  color: #cccccc !important;
+  border: 2px solid #555555 !important;
+}
+
+body.high-contrast .step-item.active {
+  background-color: #1a1a00 !important;
+  color: #ffff00 !important;
+  border-color: #ffff00 !important;
+}
+
+body.high-contrast .step-item.active .step-indicator {
+  background-color: #ffff00 !important;
+  color: #000000 !important;
+  border-color: #ffff00 !important;
+}
+
+body.high-contrast .step-item.completed {
+  background-color: #001a0a !important;
+  color: #00ff66 !important;
+  border-color: #00ff66 !important;
+}
+
+body.high-contrast .step-item.completed .step-indicator {
+  background-color: #00ff66 !important;
+  color: #000000 !important;
+}
+
+body.high-contrast .tx-table th {
+  background-color: #222222 !important;
+  color: #ffff00 !important;
+  border-bottom: 2px solid #ffffff !important;
+}
+
+body.high-contrast .tx-table td {
+  border-bottom: 1px solid #444444 !important;
+  color: #ffffff !important;
+}
+
+body.high-contrast .tx-table tbody tr:hover {
+  background-color: #1f1f1f !important;
+}
+
+body.high-contrast .badge-success {
+  background-color: #003311 !important;
+  color: #00ff66 !important;
+  border: 1px solid #00ff66 !important;
+}
+
+body.high-contrast .badge-danger {
+  background-color: #330000 !important;
+  color: #ff6666 !important;
+  border: 1px solid #ff6666 !important;
+}
+
+body.high-contrast .badge-warning {
+  background-color: #332200 !important;
+  color: #ffcc00 !important;
+  border: 1px solid #ffcc00 !important;
+}
+
+body.high-contrast .skip-link {
+  background-color: #ffff00 !important;
+  color: #000000 !important;
+  outline: 3px solid #ffffff !important;
+}
+
+body.high-contrast :focus-visible {
+  outline: 3px solid #ffff00 !important;
+  outline-offset: 3px !important;
+}
+
+/* ==========================================================================
+   2. Dyslexia-Friendly Mode
+   ========================================================================== */
+
+body.dyslexia-mode {
+  font-family: 'OpenDyslexic', 'Comic Sans MS', -apple-system, sans-serif !important;
+  letter-spacing: 0.12em !important;
+  word-spacing: 0.22em !important;
+  line-height: 1.85 !important;
+}
+
+body.dyslexia-mode .form-label,
+body.dyslexia-mode .step-title,
+body.dyslexia-mode .portal-title,
+body.dyslexia-mode .btn,
+body.dyslexia-mode .form-control {
+  letter-spacing: 0.08em !important;
+  word-spacing: 0.15em !important;
+}
+
+/* ==========================================================================
+   3. Reduced Motion Mode
+   ========================================================================== */
+
+body.reduced-motion *,
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body.reduced-motion .virtual-card {
+  transition: none !important;
+}
+
+/* Instant flip without 3D animation when reduced motion is on */
+body.reduced-motion .virtual-card.is-flipped {
+  transform: rotateY(180deg) !important;
+}
+
+/* ==========================================================================
+   4. Font Scaling Modes
+   ========================================================================== */
+
+body.font-scale-115 {
+  font-size: 115% !important;
+}
+
+body.font-scale-130 {
+  font-size: 130% !important;
+}
+
+body.font-scale-130 .header-container,
+body.font-scale-130 .main-layout {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}

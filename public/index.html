@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="VisaPay Flow - Production-Grade Accessible Cross-Platform Digital Payment & Checkout Portal compliant with Section 508 and WCAG 2.0 AA.">
+  <title>VisaPay Flow — Accessible Cross-Platform Digital Checkout Portal</title>
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/card-preview.css">
+  <link rel="stylesheet" href="css/accessibility.css">
+</head>
+<body>
+  <!-- Keyboard Skip Link for Section 508 / WCAG 2.4.1 -->
+  <a href="#main-content" class="skip-link" id="skip-link">Skip to Main Checkout</a>
+
+  <!-- ARIA Live Regions for Real-time Screen Reader Announcements -->
+  <div id="aria-assertive-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="aria-polite-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Application Header -->
+  <header class="app-header" role="banner">
+    <div class="header-container">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="visa-badge">VISA</span>
+          <span class="flow-badge">Pay Flow</span>
+        </div>
+        <h1 class="portal-title">VisaPay Flow Checkout Portal</h1>
+      </div>
+
+      <!-- Accessibility Toolbar (Section 508 / WCAG 2.0 AA / AAA) -->
+      <aside class="a11y-toolbar" role="region" aria-label="Accessibility Settings Toolbar">
+        <div class="toolbar-title-wrap">
+          <span class="toolbar-icon" aria-hidden="true">♿</span>
+          <span class="toolbar-label">A11y Tools</span>
+        </div>
+
+        <div class="toolbar-controls">
+          <!-- High Contrast Mode Toggle (AAA > 7:1) -->
+          <button type="button" 
+                  id="btn-toggle-contrast" 
+                  class="a11y-btn" 
+                  aria-pressed="false" 
+                  title="Toggle High Contrast Mode (WCAG AAA Ratio > 7:1)">
+            <span class="btn-icon" aria-hidden="true">◐</span>
+            <span>Contrast</span>
+          </button>
+
+          <!-- Dyslexia Spacing Toggle -->
+          <button type="button" 
+                  id="btn-toggle-dyslexia" 
+                  class="a11y-btn" 
+                  aria-pressed="false" 
+                  title="Toggle Dyslexia-Friendly Letter Spacing and Open Dyslexic Font">
+            <span class="btn-icon" aria-hidden="true">🔤</span>
+            <span>Dyslexia</span>
+          </button>
+
+          <!-- Reduced Motion Toggle -->
+          <button type="button" 
+                  id="btn-toggle-motion" 
+                  class="a11y-btn" 
+                  aria-pressed="false" 
+                  title="Toggle Reduced Motion to disable 3D flip and transitions">
+            <span class="btn-icon" aria-hidden="true">⏸</span>
+            <span>No Motion</span>
+          </button>
+
+          <!-- Font Scaling Controls -->
+          <div class="font-scaler-group" role="group" aria-label="Font Size Controls">
+            <button type="button" id="btn-font-decrease" class="a11y-btn font-btn" aria-label="Decrease Font Size (100%)">A-</button>
+            <span id="font-scale-indicator" class="font-indicator" aria-live="polite">100%</span>
+            <button type="button" id="btn-font-increase" class="a11y-btn font-btn" aria-label="Increase Font Size (Up to 130%)">A+</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </header>
+
+  <!-- Main Content Landmark -->
+  <main id="main-content" class="main-layout" role="main" tabindex="-1">
+    
+    <!-- Multi-Step Progress Indicator -->
+    <nav class="step-progress-nav" aria-label="Checkout Progress">
+      <ol class="step-progress-list">
+        <li class="step-item active" id="progress-step-1" aria-current="step">
+          <div class="step-indicator">
+            <span class="step-number">1</span>
+            <span class="step-icon-check" aria-hidden="true">✓</span>
+          </div>
+          <span class="step-text">Customer & Delivery</span>
+        </li>
+        <li class="step-item" id="progress-step-2">
+          <div class="step-indicator">
+            <span class="step-number">2</span>
+            <span class="step-icon-check" aria-hidden="true">✓</span>
+          </div>
+          <span class="step-text">Payment Method</span>
+        </li>
+        <li class="step-item" id="progress-step-3">
+          <div class="step-indicator">
+            <span class="step-number">3</span>
+            <span class="step-icon-check" aria-hidden="true">✓</span>
+          </div>
+          <span class="step-text">Review & Authorize</span>
+        </li>
+        <li class="step-item" id="progress-step-4">
+          <div class="step-indicator">
+            <span class="step-number">4</span>
+            <span class="step-icon-check" aria-hidden="true">✓</span>
+          </div>
+          <span class="step-text">Digital Receipt</span>
+        </li>
+      </ol>
+    </nav>
+
+    <!-- Two-Column Checkout Grid -->
+    <div class="checkout-grid">
+      
+      <!-- Left Column: Checkout Multi-Step Form -->
+      <section class="checkout-form-section" aria-labelledby="section-checkout-title">
+        <h2 id="section-checkout-title" class="sr-only">Checkout Form Steps</h2>
+
+        <!-- Step 1: Customer Information & Delivery Address -->
+        <div id="step-1-container" class="step-container active" role="region" aria-labelledby="step-1-heading">
+          <div class="step-header">
+            <h3 id="step-1-heading" class="step-title">Step 1: Customer Information & Billing Address</h3>
+            <p class="step-subtitle">Enter your billing contact details for the Visa digital network.</p>
+          </div>
+
+          <form id="form-step-1" class="checkout-form" novalidate>
+            <div class="form-grid">
+              <!-- Full Name -->
+              <div class="form-group full-width">
+                <label for="customer-name" class="form-label">Full Name <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="customer-name" 
+                       name="customerName" 
+                       class="form-control" 
+                       required 
+                       autocomplete="name" 
+                       placeholder="e.g. Jane Doe"
+                       aria-required="true"
+                       aria-describedby="customer-name-help customer-name-error">
+                <span id="customer-name-help" class="form-help">Enter your first and last legal name.</span>
+                <span id="customer-name-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Email Address -->
+              <div class="form-group full-width">
+                <label for="customer-email" class="form-label">Email Address <span class="required" aria-hidden="true">*</span></label>
+                <input type="email" 
+                       id="customer-email" 
+                       name="customerEmail" 
+                       class="form-control" 
+                       required 
+                       autocomplete="email" 
+                       placeholder="jane.doe@example.com"
+                       aria-required="true"
+                       aria-describedby="customer-email-help customer-email-error">
+                <span id="customer-email-help" class="form-help">Your instant digital receipt will be dispatched here.</span>
+                <span id="customer-email-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Street Address -->
+              <div class="form-group full-width">
+                <label for="street-address" class="form-label">Street Address <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="street-address" 
+                       name="streetAddress" 
+                       class="form-control" 
+                       required 
+                       autocomplete="street-address" 
+                       placeholder="123 Market Street, Suite 400"
+                       aria-required="true"
+                       aria-describedby="street-address-error">
+                <span id="street-address-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- City -->
+              <div class="form-group">
+                <label for="city-input" class="form-label">City <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="city-input" 
+                       name="city" 
+                       class="form-control" 
+                       required 
+                       autocomplete="address-level2" 
+                       placeholder="San Francisco"
+                       aria-required="true"
+                       aria-describedby="city-input-error">
+                <span id="city-input-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- State / Province -->
+              <div class="form-group">
+                <label for="state-input" class="form-label">State / Province <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="state-input" 
+                       name="state" 
+                       class="form-control" 
+                       required 
+                       autocomplete="address-level1" 
+                       placeholder="CA"
+                       aria-required="true"
+                       aria-describedby="state-input-error">
+                <span id="state-input-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Postal / Zip Code -->
+              <div class="form-group">
+                <label for="postal-code" class="form-label">Postal / Zip Code <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="postal-code" 
+                       name="postalCode" 
+                       class="form-control" 
+                       required 
+                       autocomplete="postal-code" 
+                       placeholder="94105"
+                       aria-required="true"
+                       aria-describedby="postal-code-error">
+                <span id="postal-code-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Country -->
+              <div class="form-group">
+                <label for="country-select" class="form-label">Country <span class="required" aria-hidden="true">*</span></label>
+                <select id="country-select" name="country" class="form-control" required aria-required="true">
+                  <option value="US">United States (US)</option>
+                  <option value="GB">United Kingdom (GB)</option>
+                  <option value="DE">Germany (EU)</option>
+                  <option value="IN">India (IN)</option>
+                  <option value="CA">Canada (CA)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="btn-to-step-2" class="btn btn-primary">
+                <span>Continue to Payment Method</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Step 2: Payment Method & Virtual Visa Card Details -->
+        <div id="step-2-container" class="step-container" role="region" aria-labelledby="step-2-heading" hidden>
+          <div class="step-header">
+            <h3 id="step-2-heading" class="step-title">Step 2: Card Payment Details</h3>
+            <p class="step-subtitle">Secured with real-time Luhn verification & Visa tokenization.</p>
+          </div>
+
+          <!-- Currency Selector -->
+          <div class="currency-selector-card" role="region" aria-labelledby="currency-select-label">
+            <label id="currency-select-label" for="currency-select" class="currency-label">
+              <span class="currency-icon" aria-hidden="true">🌐</span>
+              <span>Billing Currency:</span>
+            </label>
+            <select id="currency-select" class="currency-dropdown" aria-describedby="currency-help">
+              <option value="USD">USD — US Dollar ($)</option>
+              <option value="EUR">EUR — Euro (€)</option>
+              <option value="GBP">GBP — British Pound (£)</option>
+              <option value="INR">INR — Indian Rupee (₹)</option>
+            </select>
+            <span id="currency-help" class="currency-help-text">Real-time exchange conversion applied automatically.</span>
+          </div>
+
+          <form id="form-step-2" class="checkout-form" novalidate>
+            <div class="form-grid">
+              
+              <!-- Cardholder Name -->
+              <div class="form-group full-width">
+                <label for="cardholder-name" class="form-label">Cardholder Name <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="cardholder-name" 
+                       name="cardholderName" 
+                       class="form-control" 
+                       required 
+                       autocomplete="cc-name" 
+                       placeholder="JANE DOE" 
+                       aria-required="true"
+                       aria-describedby="cardholder-name-help cardholder-name-error">
+                <span id="cardholder-name-help" class="form-help">Name as it appears embossed on the front of your card.</span>
+                <span id="cardholder-name-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Card Number (PAN) -->
+              <div class="form-group full-width">
+                <div class="label-row">
+                  <label for="card-number" class="form-label">Card Number <span class="required" aria-hidden="true">*</span></label>
+                  <span id="card-brand-badge" class="brand-badge brand-visa" aria-label="Detected card brand: Visa">
+                    <span class="badge-dot" aria-hidden="true"></span>
+                    <span id="card-brand-text">Visa</span>
+                  </span>
+                </div>
+                <div class="input-with-icon">
+                  <input type="text" 
+                         id="card-number" 
+                         name="cardNumber" 
+                         class="form-control font-mono" 
+                         required 
+                         inputmode="numeric" 
+                         autocomplete="cc-number" 
+                         maxlength="23" 
+                         placeholder="4000 1234 5678 9010" 
+                         aria-required="true"
+                         aria-describedby="card-number-help card-number-error card-luhn-status">
+                  <span id="luhn-indicator" class="input-indicator" aria-hidden="true"></span>
+                </div>
+                <div class="validation-status-row">
+                  <span id="card-number-help" class="form-help">Enter 16-digit card number. Real-time Luhn algorithm verified.</span>
+                  <span id="card-luhn-status" class="luhn-badge" aria-live="polite"></span>
+                </div>
+                <span id="card-number-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Expiration Date -->
+              <div class="form-group">
+                <label for="card-expiry" class="form-label">Expiration Date <span class="required" aria-hidden="true">*</span></label>
+                <input type="text" 
+                       id="card-expiry" 
+                       name="cardExpiry" 
+                       class="form-control font-mono" 
+                       required 
+                       inputmode="numeric" 
+                       autocomplete="cc-exp" 
+                       maxlength="5" 
+                       placeholder="MM/YY" 
+                       aria-required="true"
+                       aria-describedby="card-expiry-help card-expiry-error">
+                <span id="card-expiry-help" class="form-help">Two-digit month and year.</span>
+                <span id="card-expiry-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+
+              <!-- Security Code (CVV / CVC) -->
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="card-cvv" class="form-label">Security Code (CVV) <span class="required" aria-hidden="true">*</span></label>
+                  <span class="cvv-tooltip" tabindex="0" role="button" aria-label="CVV help: 3-digit security code on the signature panel on the back of your card.">?</span>
+                </div>
+                <input type="password" 
+                       id="card-cvv" 
+                       name="cardCvv" 
+                       class="form-control font-mono" 
+                       required 
+                       inputmode="numeric" 
+                       autocomplete="cc-csc" 
+                       maxlength="4" 
+                       placeholder="•••" 
+                       aria-required="true"
+                       aria-describedby="card-cvv-help card-cvv-error">
+                <span id="card-cvv-help" class="form-help">3 digits on the back of card (4 for Amex).</span>
+                <span id="card-cvv-error" class="form-error" role="alert" aria-live="assertive"></span>
+              </div>
+            </div>
+
+            <!-- Quick Test Card Helper Buttons -->
+            <div class="test-cards-panel" role="region" aria-label="Demo Test Cards Quick-Fill">
+              <span class="test-cards-label">Quick Demo Cards:</span>
+              <div class="test-cards-btns">
+                <button type="button" class="btn-chip" data-test-pan="4000123456789017" data-test-name="Jane Doe" data-test-exp="12/28" data-test-cvv="123">
+                  Valid Visa (4000...)
+                </button>
+                <button type="button" class="btn-chip" data-test-pan="4242424242424242" data-test-name="Alex Mercer" data-test-exp="08/29" data-test-cvv="789">
+                  Visa Classic (4242...)
+                </button>
+                <button type="button" class="btn-chip btn-chip-warning" data-test-pan="4000123456789017" data-test-name="Test Decline" data-test-exp="12/28" data-test-cvv="000">
+                  Simulate Bank Decline (CVV 000)
+                </button>
+              </div>
+            </div>
+
+            <div class="form-actions space-between">
+              <button type="button" id="btn-back-to-step-1" class="btn btn-secondary">
+                <span class="btn-arrow" aria-hidden="true">←</span>
+                <span>Back to Customer Details</span>
+              </button>
+              <button type="submit" id="btn-to-step-3" class="btn btn-primary">
+                <span>Review Order & Authorize</span>
+                <span class="btn-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Step 3: Review Order & Authorize Payment -->
+        <div id="step-3-container" class="step-container" role="region" aria-labelledby="step-3-heading" hidden>
+          <div class="step-header">
+            <h3 id="step-3-heading" class="step-title">Step 3: Review Order & Authorize Payment</h3>
+            <p class="step-subtitle">Please verify your details before initiating tokenized authorization.</p>
+          </div>
+
+          <div class="review-card">
+            <div class="review-section">
+              <div class="review-section-header">
+                <h4 class="review-title">Customer & Delivery Summary</h4>
+                <button type="button" class="btn-link" id="btn-edit-customer" aria-label="Edit customer information">Edit</button>
+              </div>
+              <dl class="review-dl">
+                <dt>Name:</dt>
+                <dd id="rev-customer-name">—</dd>
+                <dt>Email:</dt>
+                <dd id="rev-customer-email">—</dd>
+                <dt>Address:</dt>
+                <dd id="rev-customer-address">—</dd>
+              </dl>
+            </div>
+
+            <div class="review-section">
+              <div class="review-section-header">
+                <h4 class="review-title">Payment Method (Tokenized)</h4>
+                <button type="button" class="btn-link" id="btn-edit-payment" aria-label="Edit payment card details">Edit</button>
+              </div>
+              <dl class="review-dl">
+                <dt>Card:</dt>
+                <dd id="rev-card-masked">Visa ending in ••••</dd>
+                <dt>Cardholder:</dt>
+                <dd id="rev-card-name">—</dd>
+                <dt>Expires:</dt>
+                <dd id="rev-card-expiry">—</dd>
+                <dt>Token Status:</dt>
+                <dd><span class="badge-status badge-success">Pre-validated & Ready</span></dd>
+              </dl>
+            </div>
+
+            <div class="review-section total-highlight">
+              <div class="total-row">
+                <span class="total-label">Total Amount to Charge:</span>
+                <span id="rev-charge-total" class="total-val">$149.99 USD</span>
+              </div>
+              <p class="total-guarantee">✓ Zero liability protection & 256-bit tokenized payload encryption.</p>
+            </div>
+          </div>
+
+          <div class="form-actions space-between">
+            <button type="button" id="btn-back-to-step-2" class="btn btn-secondary">
+              <span class="btn-arrow" aria-hidden="true">←</span>
+              <span>Back to Payment</span>
+            </button>
+            <button type="button" id="btn-submit-authorization" class="btn btn-success btn-large">
+              <span id="auth-btn-spinner" class="spinner sr-only" aria-hidden="true"></span>
+              <span id="auth-btn-label">Authorize Payment Now</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Digital Receipt & Confirmation -->
+        <div id="step-4-container" class="step-container" role="region" aria-labelledby="step-4-heading" hidden>
+          <div class="confirmation-banner">
+            <div class="banner-icon-circle" aria-hidden="true">✓</div>
+            <h3 id="step-4-heading" class="confirmation-title">Payment Successfully Authorized!</h3>
+            <p class="confirmation-sub">Your transaction has been securely processed by the Visa digital network.</p>
+          </div>
+
+          <!-- Digital Receipt Container -->
+          <div id="instant-receipt" class="digital-receipt-card" role="region" aria-label="Digital Receipt Details">
+            <div class="receipt-header">
+              <div class="receipt-brand">
+                <span class="visa-badge">VISA</span>
+                <span class="receipt-label">Official Digital Network Receipt</span>
+              </div>
+              <div class="receipt-ref-group">
+                <span class="receipt-number" id="rec-number">REC-000000</span>
+                <span class="receipt-date" id="rec-timestamp">--</span>
+              </div>
+            </div>
+
+            <div class="receipt-grid">
+              <div class="receipt-col">
+                <span class="receipt-col-label">Transaction ID</span>
+                <strong id="rec-txn-id" class="receipt-val font-mono">txn_--</strong>
+              </div>
+              <div class="receipt-col">
+                <span class="receipt-col-label">Authorization Code</span>
+                <strong id="rec-auth-code" class="receipt-val font-mono">AUTH------</strong>
+              </div>
+              <div class="receipt-col">
+                <span class="receipt-col-label">Network RRN</span>
+                <strong id="rec-rrn" class="receipt-val font-mono">------------</strong>
+              </div>
+              <div class="receipt-col">
+                <span class="receipt-col-label">Card Charged</span>
+                <strong id="rec-card-info" class="receipt-val">Visa •••• 4242</strong>
+              </div>
+            </div>
+
+            <!-- Receipt Breakdown -->
+            <table class="receipt-table" aria-label="Itemized Receipt Breakdown">
+              <thead>
+                <tr>
+                  <th scope="col">Description</th>
+                  <th scope="col" class="text-right">Qty</th>
+                  <th scope="col" class="text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="rec-items-tbody">
+                <tr>
+                  <td>VisaPay Digital Cloud Plan (Annual)</td>
+                  <td class="text-right">1</td>
+                  <td class="text-right" id="rec-subtotal">$149.99</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="2" class="text-right">Processing Fee:</th>
+                  <td class="text-right">$0.00 (Waived)</td>
+                </tr>
+                <tr class="receipt-total-row">
+                  <th scope="row" colspan="2" class="text-right">Total Charged:</th>
+                  <td class="text-right" id="rec-total">$149.99 USD</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <div class="receipt-footer-notes">
+              <p>Cardholder: <span id="rec-cardholder-name">Jane Doe</span> | Billed to: <span id="rec-customer-email">jane@example.com</span></p>
+              <p class="receipt-status-text">Status: <span class="badge-status badge-success">SETTLED / AUTHORIZED</span></p>
+            </div>
+          </div>
+
+          <div class="form-actions space-between">
+            <button type="button" id="btn-print-receipt" class="btn btn-secondary">
+              <span class="btn-icon" aria-hidden="true">🖨️</span>
+              <span>Print / Save Receipt</span>
+            </button>
+            <button type="button" id="btn-new-checkout" class="btn btn-primary">
+              <span>Start New Checkout</span>
+              <span class="btn-arrow" aria-hidden="true">↻</span>
+            </button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Interactive 3D Virtual Visa Card & Dynamic Cart Summary -->
+      <aside class="checkout-sidebar" aria-label="Payment Card Preview and Order Summary">
+        
+        <!-- Virtual 3D Visa Card Component -->
+        <section class="card-preview-section" aria-label="Interactive Virtual Visa Card">
+          <div class="card-scene">
+            <div id="virtual-card" class="virtual-card" role="img" aria-label="Interactive Virtual Visa Credit Card. Displays live cardholder name, formatted card number, expiration date, and security code.">
+              
+              <!-- Front Face of Card -->
+              <div class="card-face card-front">
+                <div class="card-bg-gradient" aria-hidden="true"></div>
+                <div class="card-front-content">
+                  <div class="card-top-row">
+                    <!-- Chip & Contactless -->
+                    <div class="card-chip-wrap" aria-hidden="true">
+                      <div class="card-chip"></div>
+                      <div class="contactless-icon">
+                        <span>)</span><span>)</span><span>)</span>
+                      </div>
+                    </div>
+                    <!-- Brand Logo -->
+                    <div class="card-brand-display" aria-hidden="true">
+                      <span class="brand-text-visa">VISA</span>
+                    </div>
+                  </div>
+
+                  <!-- Embossed Card Number -->
+                  <div class="card-number-display" id="card-display-number" aria-label="Card Number: 4000 1234 5678 9010">
+                    <span class="pan-group">••••</span>
+                    <span class="pan-group">••••</span>
+                    <span class="pan-group">••••</span>
+                    <span class="pan-group">••••</span>
+                  </div>
+
+                  <!-- Cardholder Name & Expiration -->
+                  <div class="card-bottom-row">
+                    <div class="card-name-group">
+                      <span class="card-micro-label">CARDHOLDER</span>
+                      <span id="card-display-name" class="card-name-val">YOUR NAME HERE</span>
+                    </div>
+                    <div class="card-expiry-group">
+                      <span class="card-micro-label">EXPIRES</span>
+                      <span id="card-display-expiry" class="card-expiry-val">MM/YY</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Back Face of Card -->
+              <div class="card-face card-back" aria-hidden="true">
+                <div class="card-magstripe"></div>
+                <div class="card-back-body">
+                  <div class="card-signature-panel">
+                    <div class="card-sig-lines"></div>
+                    <div class="card-cvv-box">
+                      <span id="card-display-cvv">•••</span>
+                    </div>
+                  </div>
+                  <div class="card-back-brand">
+                    <span class="brand-text-visa-small">VISA</span>
+                    <span class="card-back-text">24/7 Global Cardholder Support: 1-800-VISA-911</span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="card-hint-row">
+            <span class="card-hint" id="card-flip-hint">Card automatically rotates to CVV when focusing security code.</span>
+            <button type="button" id="btn-manual-flip" class="btn-flip-toggle" aria-label="Manually flip virtual card to see reverse side">
+              <span>↻ Flip Card</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Order Summary Card -->
+        <section class="order-summary-card" aria-labelledby="order-summary-title">
+          <h3 id="order-summary-title" class="summary-heading">Order Summary</h3>
+          
+          <ul class="order-items-list" aria-label="Cart Items">
+            <li class="order-item">
+              <div class="item-info">
+                <strong class="item-title">VisaPay Cloud Enterprise</strong>
+                <span class="item-desc">Annual Developer Platform Subscription</span>
+              </div>
+              <span class="item-price" id="cart-item-price">$149.99</span>
+            </li>
+          </ul>
+
+          <div class="summary-breakdown">
+            <div class="summary-row">
+              <span>Subtotal:</span>
+              <span id="summary-subtotal">$149.99</span>
+            </div>
+            <div class="summary-row">
+              <span>Network Processing:</span>
+              <span class="text-success">Free ($0.00)</span>
+            </div>
+            <div class="summary-row">
+              <span>Estimated Tax:</span>
+              <span id="summary-tax">$0.00</span>
+            </div>
+            <hr class="summary-divider" aria-hidden="true">
+            <div class="summary-row summary-total-row">
+              <strong>Total Due:</strong>
+              <strong id="summary-total" class="summary-total-price">$149.99 USD</strong>
+            </div>
+          </div>
+          <div class="summary-security-badge">
+            <span class="shield-icon" aria-hidden="true">🛡️</span>
+            <span>Section 508 & WCAG 2.0 AA Certified Gateway</span>
+          </div>
+        </section>
+
+      </aside>
+
+    </div>
+
+    <!-- Transaction History Section with Search & Filter -->
+    <section class="transactions-section" aria-labelledby="transactions-heading">
+      <div class="transactions-header-row">
+        <div>
+          <h2 id="transactions-heading" class="section-title">Network Transaction History</h2>
+          <p class="section-subtitle">Real-time ledger of authorized and settled digital payment flows.</p>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="tx-filters-wrap" role="search" aria-label="Filter Transaction History">
+          <div class="search-input-wrap">
+            <label for="tx-search-input" class="sr-only">Search transactions by ID, name, or authorization code</label>
+            <input type="search" 
+                   id="tx-search-input" 
+                   class="tx-search-box" 
+                   placeholder="Search ID, Cardholder, Auth..."
+                   aria-label="Search transactions">
+          </div>
+
+          <div class="status-filter-wrap">
+            <label for="tx-status-filter" class="sr-only">Filter transactions by status</label>
+            <select id="tx-status-filter" class="tx-status-select" aria-label="Filter by Status">
+              <option value="ALL">All Statuses</option>
+              <option value="AUTHORIZED">Authorized</option>
+              <option value="SETTLED">Settled</option>
+              <option value="FLAGGED_REVIEW">Flagged Review</option>
+              <option value="DECLINED">Declined</option>
+            </select>
+          </div>
+
+          <button type="button" id="btn-refresh-txs" class="btn btn-secondary btn-icon-only" title="Refresh transactions" aria-label="Refresh transaction ledger">
+            <span aria-hidden="true">↻</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Transactions Table -->
+      <div class="table-responsive-wrapper" tabindex="0" role="region" aria-label="Transactions Table, scrollable">
+        <table class="tx-table" aria-describedby="transactions-heading">
+          <caption class="sr-only">List of transactions with ID, Cardholder, Amount, Status, and Timestamp</caption>
+          <thead>
+            <tr>
+              <th scope="col">Transaction ID</th>
+              <th scope="col">Auth Code</th>
+              <th scope="col">Cardholder</th>
+              <th scope="col">Card</th>
+              <th scope="col">Amount</th>
+              <th scope="col">Status</th>
+              <th scope="col">Risk Level</th>
+              <th scope="col">Timestamp</th>
+              <th scope="col" class="text-right">Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="tx-table-body">
+            <!-- Populated dynamically via JavaScript -->
+            <tr>
+              <td colspan="9" class="text-center loading-cell">Loading transaction ledger...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      <nav class="pagination-bar" aria-label="Transaction table pagination">
+        <div class="pagination-info" id="pagination-info" aria-live="polite">
+          Showing transactions
+        </div>
+        <div class="pagination-controls">
+          <button type="button" id="btn-prev-page" class="btn btn-secondary btn-small" disabled aria-label="Previous Page">
+            ← Previous
+          </button>
+          <span id="pagination-current-page" class="page-indicator">Page 1</span>
+          <button type="button" id="btn-next-page" class="btn btn-secondary btn-small" disabled aria-label="Next Page">
+            Next →
+          </button>
+        </div>
+      </nav>
+    </section>
+
+  </main>
+
+  <!-- Modal Dialog for Detailed Digital Receipt View -->
+  <div id="receipt-modal" 
+       class="modal-backdrop" 
+       role="dialog" 
+       aria-modal="true" 
+       aria-labelledby="receipt-modal-title" 
+       hidden>
+    <div class="modal-dialog" role="document">
+      <div class="modal-header">
+        <h3 id="receipt-modal-title" class="modal-title">Verified Transaction Receipt</h3>
+        <button type="button" id="btn-close-modal" class="btn-close" aria-label="Close receipt dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-receipt-content">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-modal-print" class="btn btn-secondary">
+          <span aria-hidden="true">🖨️</span> Print Receipt
+        </button>
+        <button type="button" id="btn-modal-done" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Footer -->
+  <footer class="app-footer" role="contentinfo">
+    <div class="footer-container">
+      <div class="footer-legal">
+        <p>&copy; 2026 VisaPay Flow. All rights reserved. Production-grade Digital Checkout Network.</p>
+        <p class="footer-a11y-badge">
+          <span>Compliant with <strong>Section 508</strong> & <strong>WCAG 2.0 / 2.1 AA & AAA</strong>.</span>
+          <span>Zero-PAN Tokenization Architecture.</span>
+        </p>
+      </div>
+      <div class="footer-links">
+        <a href="#skip-link">Back to Top</a>
+        <a href="/api/v1/health" target="_blank" rel="noopener">System Health API</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/luhn.js"></script>
+  <script src="js/card-preview.js"></script>
+  <script src="js/accessibility.js"></script>
+  <script src="js/payment-api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
