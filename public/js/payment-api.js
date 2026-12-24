@@ -34,7 +34,7 @@
         headers: response.headers,
         data
       };
-    } catch (err) {
+    } catch {
       return {
         ok: false,
         status: 0,

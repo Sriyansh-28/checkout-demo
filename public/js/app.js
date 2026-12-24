@@ -767,7 +767,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <span class="receipt-label">Network Verification Receipt</span>
           </div>
           <div class="receipt-ref-group">
-            <span class="receipt-number">${tx.receipt ? tx.receipt.receiptNumber : 'REC-AUDIT'}</span>
+            <span class="receipt-number">${tx.receiptNumber || 'Sample row, no receipt'}</span>
             <span class="receipt-date">${new Date(tx.timestamp).toLocaleString()}</span>
           </div>
         </div>

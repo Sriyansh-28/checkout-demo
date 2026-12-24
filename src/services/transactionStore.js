@@ -3,6 +3,14 @@
  * Maintains an in-memory ledger with rich pre-seeded transaction logs, pagination, search, and metrics.
  */
 
+/**
+ * What the list endpoint shows. Anyone can call it, so leave out the token (it can still be used
+ * to pay), the idempotency key (it can be replayed to get the receipt), the email and the address.
+ */
+function toPublicRow({ token, idempotencyKey, customerEmail, receipt, ...row }) {
+  return { ...row, receiptNumber: receipt ? receipt.receiptNumber : null };
+}
+
 class TransactionStore {
   constructor() {
     /** @type {Array<object>} */
@@ -28,8 +36,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.04,
-        latencyMs: 142,
-        idempotencyKey: 'idemp_seed_001',
         customerEmail: 'eleanor.vance@hillhouse.org',
         items: [{ id: 'prod_101', name: 'Cloud SaaS Annual Plan', quantity: 1, unitPriceCents: 14999 }],
         timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
@@ -49,8 +55,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.08,
-        latencyMs: 168,
-        idempotencyKey: 'idemp_seed_002',
         customerEmail: 'marcus.sterling@apex.de',
         items: [{ id: 'prod_102', name: 'Developer Tooling License', quantity: 1, unitPriceCents: 8950 }],
         timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
@@ -70,8 +74,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.12,
-        latencyMs: 135,
-        idempotencyKey: 'idemp_seed_003',
         customerEmail: 'aarav.patel@techcorp.in',
         items: [{ id: 'prod_103', name: 'Ergonomic Standing Desk Kit', quantity: 1, unitPriceCents: 349900 }],
         timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
@@ -92,8 +94,6 @@ class TransactionStore {
         declineReason: 'INSUFFICIENT_FUNDS_OR_EXCEEDED_LIMIT',
         riskLevel: 'MEDIUM',
         fraudRiskScore: 0.45,
-        latencyMs: 210,
-        idempotencyKey: 'idemp_seed_004',
         customerEmail: 's.reid@designstudios.co.uk',
         items: [{ id: 'prod_104', name: 'Workstation Display 4K Ultra', quantity: 2, unitPriceCents: 125000 }],
         timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
@@ -114,8 +114,6 @@ class TransactionStore {
         declineReason: 'HIGH_VELOCITY_ANOMALY_TRIGGERED',
         riskLevel: 'HIGH',
         fraudRiskScore: 0.88,
-        latencyMs: 245,
-        idempotencyKey: 'idemp_seed_005',
         customerEmail: 'v.dragos@easternholdings.com',
         items: [{ id: 'prod_105', name: 'Enterprise Cluster Server Node', quantity: 1, unitPriceCents: 1250000 }],
         timestamp: new Date(Date.now() - 3600000 * 18).toISOString(),
@@ -135,8 +133,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.02,
-        latencyMs: 118,
-        idempotencyKey: 'idemp_seed_006',
         customerEmail: 'chloe.bennett@creative.net',
         items: [{ id: 'prod_106', name: 'Digital Typography Bundle', quantity: 1, unitPriceCents: 4500 }],
         timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
@@ -189,19 +185,18 @@ class TransactionStore {
   query({ page = 1, limit = 10, status = 'ALL', search = '' }) {
     let filtered = [...this.transactions];
 
-    // Status filter
+    // Status filter. SETTLED is a settlement state, not an authorization status, so check both fields.
     if (status && status !== 'ALL') {
-      filtered = filtered.filter(t => t.status === status);
+      filtered = filtered.filter(t => t.status === status || t.settlementStatus === status);
     }
 
-    // Keyword search across transactionId, authCode, cardholderName, customerEmail, last4
+    // Keyword search over fields that the list shows
     if (search && search.trim()) {
       const q = search.trim().toLowerCase();
       filtered = filtered.filter(t =>
         (t.transactionId && t.transactionId.toLowerCase().includes(q)) ||
         (t.authCode && t.authCode.toLowerCase().includes(q)) ||
         (t.cardholderName && t.cardholderName.toLowerCase().includes(q)) ||
-        (t.customerEmail && t.customerEmail.toLowerCase().includes(q)) ||
         (t.last4 && t.last4.includes(q)) ||
         (t.currency && t.currency.toLowerCase().includes(q))
       );
@@ -222,7 +217,7 @@ class TransactionStore {
       : '100.0';
 
     return {
-      transactions: paginated,
+      transactions: paginated.map(toPublicRow),
       pagination: {
         page: pageNum,
         limit: limitNum,

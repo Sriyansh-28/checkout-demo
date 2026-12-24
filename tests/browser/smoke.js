@@ -1,0 +1,304 @@
+/**
+ * Smoke test: starts the real server, opens the real page in Chrome or Edge, and uses it.
+ *
+ * Run with: npm run smoke
+ * It uses the Chrome or Edge already installed on this computer and downloads nothing.
+ */
+
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const path = require('node:path');
+const { chromium } = require('playwright-core');
+const axeSource = require('axe-core').source;
+
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+
+let server;
+let browser;
+let baseUrl;
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once('error', reject);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => resolve(port));
+    });
+  });
+}
+
+async function startServer() {
+  const port = await freePort();
+  baseUrl = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '../..'),
+    env: { ...process.env, PORT: String(port) },
+    stdio: ['ignore', 'ignore', 'inherit']
+  });
+  for (let i = 0; i < 100; i++) {
+    const up = await fetch(`${baseUrl}/api/v1/health`).then(r => r.ok, () => false);
+    if (up) return;
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('The server did not start within 5 seconds.');
+}
+
+async function startBrowser() {
+  const channels = process.env.BROWSER_CHANNEL ? [process.env.BROWSER_CHANNEL] : ['chrome', 'msedge'];
+  const problems = [];
+  for (const channel of channels) {
+    try {
+      return await chromium.launch({ channel, headless: true });
+    } catch (err) {
+      problems.push(`${channel}: ${err.message.split('\n')[0]}`);
+    }
+  }
+  throw new Error(`Install Chrome or Edge to run the smoke test.\n${problems.join('\n')}`);
+}
+
+/** Open the page in its own browser context, so tests can't affect each other's page. */
+async function withPage(options, run) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', err => pageErrors.push(err.message));
+  page.dialogs = [];
+  page.on('dialog', async dialog => {
+    page.dialogs.push(dialog.message());
+    await dialog.accept();
+  });
+  try {
+    await page.goto(baseUrl);
+    await page.waitForSelector('.btn-view-receipt');
+    await run(page);
+    assert.deepEqual(pageErrors, [], 'the page threw an error');
+  } finally {
+    await context.close();
+  }
+}
+
+async function fillCustomer(page) {
+  await page.fill('#customer-name', 'Jane Doe');
+  await page.fill('#customer-email', 'jane@example.com');
+  await page.fill('#street-address', '1 Example Street');
+  await page.fill('#city-input', 'Springfield');
+  await page.fill('#state-input', 'CA');
+  await page.fill('#postal-code', '00000');
+  await page.click('#btn-to-step-2');
+  await page.waitForSelector('#step-2-container.active');
+}
+
+async function useDemoCard(page, label = /^\s*Valid/) {
+  await page.locator('.test-cards-panel .btn-chip', { hasText: label }).click();
+  await page.click('#btn-to-step-3');
+  await page.waitForSelector('#step-3-container.active');
+}
+
+async function pay(page) {
+  await page.click('#btn-submit-authorization');
+  await page.waitForSelector('#step-4-container.active', { timeout: 5000 });
+}
+
+/** Visit the four steps in order and call check(stepName) on each one. */
+async function onEveryStep(page, check) {
+  await check('step 1');
+  await fillCustomer(page);
+  await check('step 2');
+  await useDemoCard(page);
+  await check('step 3');
+  await pay(page);
+  await check('step 4');
+}
+
+describe('Checkout page in a real browser', { concurrency: 3 }, () => {
+  before(async () => {
+    await startServer();
+    browser = await startBrowser();
+  });
+
+  after(async () => {
+    if (browser) await browser.close();
+    if (server) server.kill();
+  });
+
+  for (const currency of ['USD', 'EUR', 'GBP', 'INR']) {
+    it(`pays for the cart in ${currency}, and the receipt shows the total from the review step`, () => withPage({}, async page => {
+      await fillCustomer(page);
+      await page.selectOption('#currency-select', currency);
+      await useDemoCard(page);
+      const reviewed = await page.textContent('#rev-charge-total');
+      await pay(page);
+      assert.equal(await page.textContent('#rec-total'), reviewed);
+      assert.match(reviewed, new RegExp(`${currency}$`));
+    }));
+  }
+
+  it('shows a decline when the test CVV is 000', () => withPage({}, async page => {
+    await fillCustomer(page);
+    await useDemoCard(page, /Decline/);
+    await page.click('#btn-submit-authorization');
+    await page.waitForFunction(() => !document.getElementById('btn-submit-authorization').disabled);
+    assert.match(page.dialogs.join(), /declined/i);
+    assert.equal(await page.isVisible('#step-4-container'), false);
+  }));
+
+  it('clears the card number and CVV from the page once the server has made a token', () => withPage({}, async page => {
+    await fillCustomer(page);
+    await useDemoCard(page);
+    await pay(page);
+    assert.equal(await page.inputValue('#card-number'), '');
+    assert.equal(await page.inputValue('#card-cvv'), '');
+    const text = await page.evaluate(() => document.documentElement.textContent.replace(/\s/g, ''));
+    assert.equal(text.includes('4000123456789017'), false, 'the full card number is still on the page');
+  }));
+
+  it('does not pay twice when the reply is lost and the shopper clicks Authorize again', () => withPage({}, async page => {
+    const count = async () => (await (await fetch(`${baseUrl}/api/v1/transactions?search=Lost Reply`)).json()).data.pagination.totalRecords;
+    await fillCustomer(page);
+    await page.locator('.test-cards-panel .btn-chip').first().click();
+    await page.fill('#cardholder-name', 'Lost Reply');
+    await page.click('#btn-to-step-3');
+    await page.route('**/api/v1/authorize', async route => {
+      await route.fetch(); // the server gets the request and records the payment...
+      await route.abort(); // ...but the browser never sees the answer
+    }, { times: 1 });
+    await page.click('#btn-submit-authorization');
+    await page.waitForFunction(() => !document.getElementById('btn-submit-authorization').disabled);
+    assert.equal(await count(), 1);
+    await pay(page);
+    assert.equal(await count(), 1);
+  }));
+
+  it('makes all text bigger with the text size buttons', () => withPage({}, async page => {
+    const sizes = () => page.evaluate(() => ['.portal-title', '.step-title', '.form-label', '#customer-name', '#btn-to-step-2', '.form-help', '.tx-table td', '.summary-heading']
+      .map(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
+    const at100 = await sizes();
+    for (const scale of [1.15, 1.3]) {
+      await page.click('#btn-font-increase');
+      const now = await sizes();
+      // Headings use clamp() with a vw part, which rightly doesn't scale, so allow a little slack.
+      now.forEach((size, i) => assert.ok(size / at100[i] > 1 + (scale - 1) * 0.75, `text ${i} went from ${at100[i]}px to ${size}px at ${scale}`));
+    }
+  }));
+
+  for (const [clicks, scale] of [[0, 100], [1, 115], [2, 130]]) {
+    it(`never scrolls sideways on a 320px wide screen with ${scale}% text`, () => withPage({ viewport: { width: 320, height: 700 } }, async page => {
+      for (let i = 0; i < clicks; i++) await page.click('#btn-font-increase');
+      await onEveryStep(page, async step => {
+        const width = await page.evaluate(() => document.documentElement.scrollWidth);
+        assert.ok(width <= 320, `${step} is ${width}px wide`);
+      });
+    }));
+  }
+
+  it('reaches the skip link first, and the link moves focus to the checkout', () => withPage({}, async page => {
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link');
+    await page.waitForFunction(() => document.activeElement.getBoundingClientRect().top >= 0);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'main-content');
+  }));
+
+  it('draws a 3px outline on every control reached with the Tab key', () => withPage({ reducedMotion: 'reduce' }, async page => {
+    const seen = [];
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab');
+      const el = await page.evaluate(() => {
+        const e = document.activeElement;
+        const s = getComputedStyle(e);
+        return e === document.body ? null : { name: `${e.tagName}#${e.id}`, style: s.outlineStyle, width: s.outlineWidth };
+      });
+      if (!el || seen.some(s => s.name === el.name && el.name.endsWith('#') === false)) break;
+      seen.push(el);
+    }
+    assert.ok(seen.length > 15, `only reached ${seen.length} controls`);
+    assert.deepEqual(seen.filter(s => s.style === 'none' || s.width !== '3px'), []);
+  }));
+
+  it('marks wrong fields with aria-invalid and a linked message, on both forms', () => withPage({}, async page => {
+    const problems = form => page.evaluate(selector => [...document.querySelectorAll(`${selector} input`)].filter(input => {
+      const messages = input.getAttribute('aria-describedby').split(' ').map(id => document.getElementById(id));
+      const message = messages.find(m => m.id.endsWith('-error'));
+      return input.getAttribute('aria-invalid') !== 'true' || !message.textContent.trim();
+    }).map(input => input.id), form);
+    await page.click('#btn-to-step-2');
+    assert.deepEqual(await problems('#form-step-1'), []);
+    await fillCustomer(page);
+    await page.fill('#cardholder-name', '');
+    await page.click('#btn-to-step-3');
+    assert.deepEqual(await problems('#form-step-2'), []);
+    await page.locator('.test-cards-panel .btn-chip').first().click();
+    const stillInvalid = await page.evaluate(() => document.querySelectorAll('#form-step-2 [aria-invalid="true"]').length);
+    assert.equal(stillInvalid, 0, 'fields stay marked as wrong after they are corrected');
+  }));
+
+  it('keeps focus inside the receipt dialog, closes on Escape and returns focus', () => withPage({}, async page => {
+    const opener = page.locator('.btn-view-receipt').first();
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#receipt-modal:not([hidden])');
+    for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      assert.equal(await page.evaluate(() => document.getElementById('receipt-modal').contains(document.activeElement)), true);
+    }
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('#receipt-modal'), false);
+    assert.equal(await opener.evaluate(el => el === document.activeElement), true);
+  }));
+
+  for (const [how, options, click] of [['No Motion button', {}, true], ['system setting', { reducedMotion: 'reduce' }, false]]) {
+    it(`stops transitions and smooth scrolling with the ${how}`, () => withPage(options, async page => {
+      if (click) await page.click('#btn-toggle-motion');
+      const moving = await page.evaluate(() => {
+        const slow = [...document.querySelectorAll('*')].filter(e => getComputedStyle(e).transitionDuration.split(',').some(d => parseFloat(d) > 0.001));
+        if (getComputedStyle(document.documentElement).scrollBehavior === 'smooth') slow.push({ className: 'smooth scrolling' });
+        return slow.map(e => e.className || e.id);
+      });
+      assert.deepEqual(moving, []);
+    }));
+  }
+
+  it('widens letter, word and line spacing with the reading spacing button', () => withPage({}, async page => {
+    const spacing = () => page.evaluate(() => {
+      const s = getComputedStyle(document.querySelector('.step-subtitle'));
+      return [s.letterSpacing, s.wordSpacing, s.lineHeight].map(v => parseFloat(v) || 0);
+    });
+    const normal = await spacing();
+    await page.click('#btn-toggle-dyslexia');
+    (await spacing()).forEach((value, i) => assert.ok(value > normal[i], `spacing ${i} went from ${normal[i]} to ${value}`));
+  }));
+
+  for (const highContrast of [false, true]) {
+    it(`has no WCAG 2.0/2.1 A or AA problems that axe-core can detect, ${highContrast ? 'high contrast' : 'normal'} mode`, () => withPage({ reducedMotion: 'reduce' }, async page => {
+      if (highContrast) await page.click('#btn-toggle-contrast');
+      await page.evaluate(axeSource);
+      const found = [];
+      await onEveryStep(page, async step => {
+        const { violations } = await page.evaluate(tags => window.axe.run(document, { runOnly: tags }), AXE_TAGS);
+        for (const v of violations) for (const node of v.nodes) found.push(`${step}: ${v.id} on ${node.target.join(' ')} ${node.any[0]?.data?.contrastRatio ?? ''}`);
+      });
+      assert.deepEqual(found, []);
+    }));
+  }
+
+  it('shows the demo warning on every step', () => withPage({}, async page => {
+    await onEveryStep(page, async step => {
+      assert.equal(await page.isVisible('#demo-notice'), true, step);
+      assert.match(await page.textContent('#demo-notice'), /demo[\s\S]*never enter a real card/i);
+    });
+  }));
+
+  it('prints the receipt without the rest of the page', () => withPage({}, async page => {
+    await fillCustomer(page);
+    await useDemoCard(page);
+    await pay(page);
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.isVisible('#instant-receipt'), true);
+    for (const hidden of ['.app-header', '.transactions-section', '.order-summary-card', '.app-footer']) {
+      assert.equal(await page.isVisible(hidden), false, `${hidden} is printed`);
+    }
+  }));
+});

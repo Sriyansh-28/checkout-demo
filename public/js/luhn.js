@@ -43,13 +43,13 @@
     if (/^4/.test(clean)) {
       return { brand: 'Visa', code: 'visa', cvvLength: 3, maxPanLength: 16 };
     }
-    if (/^(5[1-5]|2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720))/.test(clean)) {
+    if (/^(5[1-5]|2(22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720))/.test(clean)) {
       return { brand: 'Mastercard', code: 'mastercard', cvvLength: 3, maxPanLength: 16 };
     }
     if (/^3[47]/.test(clean)) {
       return { brand: 'American Express', code: 'amex', cvvLength: 4, maxPanLength: 15 };
     }
-    if (/^(6011|65|64[4-9]|622)/.test(clean)) {
+    if (/^(6011|65|64[4-9]|622(12[6-9]|1[3-9]\d|[2-8]\d{2}|9[01]\d|92[0-5]))/.test(clean)) {
       return { brand: 'Discover', code: 'discover', cvvLength: 3, maxPanLength: 16 };
     }
 

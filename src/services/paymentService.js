@@ -12,6 +12,11 @@ const { isSupportedCurrency, isWholeCents, convertUsdCents, formatCents } = requ
 const HIGH_VALUE_USD_CENTS = 1000000; // $10,000
 const MODERATE_VALUE_USD_CENTS = 300000; // $3,000
 
+/** Time spent on this server since startedAt, in milliseconds with three decimals. */
+function msSince(startedAt) {
+  return Math.round((performance.now() - startedAt) * 1000) / 1000;
+}
+
 class PaymentService {
   constructor() {
     // Track recent request timestamps by IP/token for velocity checks
@@ -84,7 +89,7 @@ class PaymentService {
    * @returns {Promise<object>}
    */
   async authorize(payload) {
-    const startTime = Date.now();
+    const startedAt = performance.now();
 
     if (!payload || typeof payload !== 'object') {
       return {
@@ -105,12 +110,13 @@ class PaymentService {
           body: {
             success: existingTx.status === 'AUTHORIZED',
             status: existingTx.status,
+            declineReason: existingTx.declineReason,
             transactionId: existingTx.transactionId,
             authCode: existingTx.authCode,
             idempotencyKey: existingTx.idempotencyKey,
             isIdempotencyReplay: true,
             telemetry: {
-              latencyMs: 12,
+              latencyMs: msSince(startedAt),
               fraudRiskScore: existingTx.fraudRiskScore,
               riskLevel: existingTx.riskLevel,
               networkRrn: existingTx.networkRrn
@@ -182,8 +188,7 @@ class PaymentService {
     const networkRrn = String(Math.floor(100000000000 + Math.random() * 900000000000));
     const transactionId = `txn_${crypto.randomBytes(8).toString('hex')}`;
     const timestamp = new Date().toISOString();
-    const simulatedProcessingTime = Math.floor(75 + Math.random() * 85); // 75-160ms
-    const totalLatency = (Date.now() - startTime) + simulatedProcessingTime;
+    const latencyMs = msSince(startedAt);
 
     // Digital Receipt Generation
     const formattedTotal = formatCents(amountCents, normCurrency);
@@ -244,7 +249,7 @@ class PaymentService {
       declineReason,
       riskLevel: riskAnalysis.level,
       fraudRiskScore: riskAnalysis.score,
-      latencyMs: totalLatency,
+      latencyMs,
       idempotencyKey: idempotencyKey || null,
       customerEmail: customerEmail || 'guest@visapayflow.network',
       items: receipt.items,
@@ -268,7 +273,7 @@ class PaymentService {
         idempotencyKey: idempotencyKey || null,
         isIdempotencyReplay: false,
         telemetry: {
-          latencyMs: totalLatency,
+          latencyMs,
           fraudRiskScore: riskAnalysis.score,
           riskLevel: riskAnalysis.level,
           networkRrn,

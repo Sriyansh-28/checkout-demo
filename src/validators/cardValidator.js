@@ -65,7 +65,7 @@ function detectCardBrand(cardNumber) {
   }
 
   // Mastercard: 51-55 or 2221-2720
-  if (/^(5[1-5]|2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720))/.test(sanitized)) {
+  if (/^(5[1-5]|2(22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720))/.test(sanitized)) {
     return {
       brand: 'Mastercard',
       code: 'mastercard',
