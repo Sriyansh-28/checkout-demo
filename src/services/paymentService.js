@@ -19,7 +19,7 @@ function msSince(startedAt) {
 
 class PaymentService {
   constructor() {
-    // Track recent request timestamps by IP/token for velocity checks
+    // Recent payment times for each card, for the "too many in a minute" rule
     this.velocityTracker = new Map();
   }
 
