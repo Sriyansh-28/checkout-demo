@@ -1,6 +1,6 @@
 /**
- * VisaPay Flow - Secure Payment Tokenization Service
- * Generates cryptographically secure payment tokens and ensures zero raw PAN persistence.
+ * Checkout Demo - Card token service
+ * Swaps a card for a random token. The card number and CVV are checked, then dropped.
  */
 
 const crypto = require('crypto');
@@ -83,9 +83,9 @@ class TokenService {
       return { success: false, error: cvvCheck.error, field: 'cvv' };
     }
 
-    // 5. Generate secure token
+    // 5. Make a random token
     const randomHex = crypto.randomBytes(16).toString('hex');
-    const token = `tok_visa_${randomHex}`;
+    const token = `tok_demo_${randomHex}`;
     const fingerprint = this.generatePanFingerprint(sanitizedPan);
     const last4 = sanitizedPan.slice(-4);
     const maskedPan = maskCardNumber(sanitizedPan);
@@ -104,12 +104,11 @@ class TokenService {
       fingerprint
     };
 
-    // Store token securely in-memory (raw PAN & CVV are NEVER stored)
+    // Keep only what later steps need: never the card number or the CVV.
+    // CVV 000 is the demo's "please decline me" signal, so work that out now and keep the answer.
     this.tokens.set(token, {
       ...cardSummary,
-      // Internal metadata for simulated fraud checks
-      _cvvForTesting: cvv.trim(),
-      _testPan: sanitizedPan
+      simulateDecline: cvv.trim() === '000'
     });
 
     return {

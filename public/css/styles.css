@@ -1,6 +1,6 @@
 /**
- * VisaPay Flow - Core Responsive Stylesheet
- * Fluid Typography, CSS Grid/Flexbox, Design Tokens, and Accessible Layouts (320px to 1440px+)
+ * Checkout Demo - Main stylesheet
+ * Colours, type and layout, from 320px wide screens up.
  */
 
 :root {
@@ -8,8 +8,7 @@
   --color-primary: #0056b3;
   --color-primary-hover: #004085;
   --color-primary-light: #e6f0fa;
-  --color-visa-gold: #f7b600;
-  --color-visa-blue: #1a1f71;
+  --color-on-primary: #ffffff;
   --color-bg-app: #f4f7fb;
   --color-bg-surface: #ffffff;
   --color-bg-subtle: #f8fafc;
@@ -17,9 +16,11 @@
   --color-border-focus: #0056b3;
   --color-text-main: #0f172a;
   --color-text-muted: #475569;
-  --color-text-subtle: #64748b;
   --color-success: #15803d;
+  --color-success-hover: #166534;
   --color-success-bg: #dcfce7;
+  --color-success-strong: #14532d;
+  --color-on-success: #ffffff;
   --color-warning: #b45309;
   --color-warning-bg: #fef3c7;
   --color-danger: #b91c1c;
@@ -86,7 +87,7 @@ body {
   border: 0 !important;
 }
 
-/* Skip to Content Link (Section 508 / WCAG 2.4.1) */
+/* Skip link: off screen until the keyboard reaches it */
 .skip-link {
   position: absolute;
   top: -100px;
@@ -104,10 +105,9 @@ body {
 
 .skip-link:focus {
   top: 1rem;
-  outline: 3px solid var(--color-visa-gold);
 }
 
-/* Focus Visible Indicator (WCAG 2.4.7) */
+/* Focus outline for keyboard users, on every control */
 :focus-visible {
   outline: 3px solid var(--color-border-focus);
   outline-offset: 2px;
@@ -118,7 +118,7 @@ body {
    ========================================================================== */
 
 .app-header {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border-bottom: 1px solid var(--color-border);
   box-shadow: var(--shadow-sm);
   position: sticky;
@@ -151,20 +151,12 @@ body {
   letter-spacing: 0.5px;
 }
 
-.visa-badge {
-  background-color: var(--color-visa-blue);
+.demo-badge {
+  background-color: #1e293b;
   color: #ffffff;
   padding: 0.2rem 0.6rem;
   border-radius: 4px;
-  font-style: italic;
-  font-weight: 900;
-  margin-right: 0.35rem;
-  box-shadow: 0 2px 4px rgba(26, 31, 113, 0.25);
-}
-
-.flow-badge {
-  color: var(--color-primary);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .portal-title {
@@ -202,7 +194,7 @@ body {
 }
 
 .a11y-btn {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   padding: 0.25rem 0.55rem;
@@ -225,7 +217,7 @@ body {
 .a11y-btn[aria-pressed="true"] {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .font-scaler-group {
@@ -234,7 +226,7 @@ body {
   border: 1px solid var(--color-border);
   border-radius: 4px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
 }
 
 .font-scaler-group .font-btn {
@@ -262,6 +254,15 @@ body {
   flex: 1;
 }
 
+/* The "this is a demo" warning, at the top of every step */
+.demo-notice {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--color-warning-bg);
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-md);
+}
+
 /* Multi-Step Progress Nav */
 .step-progress-nav {
   margin-bottom: 2rem;
@@ -279,7 +280,7 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text-muted);
@@ -316,7 +317,7 @@ body {
 .step-item.active .step-indicator {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .step-item.completed {
@@ -328,7 +329,7 @@ body {
 .step-item.completed .step-indicator {
   background-color: var(--color-success);
   border-color: var(--color-success);
-  color: #ffffff;
+  color: var(--color-on-success);
 }
 
 .step-item.completed .step-number {
@@ -342,20 +343,20 @@ body {
 /* Two-Column Checkout Grid */
 .checkout-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
 
 @media (min-width: 992px) {
   .checkout-grid {
-    grid-template-columns: 1.4fr 1fr;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
 
 /* Step Containers */
 .step-container {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: clamp(1.25rem, 1rem + 1vw, 2rem);
@@ -425,7 +426,7 @@ body {
   font-size: 1rem;
   font-family: inherit;
   color: var(--color-text-main);
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
   transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
@@ -433,13 +434,16 @@ body {
 
 .form-control:focus {
   border-color: var(--color-border-focus);
-  box-shadow: 0 0 0 3px rgba(0, 86, 179, 0.18);
-  outline: none;
+}
+
+.form-control::placeholder,
+.tx-search-box::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
 }
 
 .form-control.is-invalid {
   border-color: var(--color-danger);
-  background-color: #fffbfb;
 }
 
 .form-control.is-valid {
@@ -489,8 +493,8 @@ body {
 
 .brand-visa {
   background-color: var(--color-primary-light);
-  color: var(--color-visa-blue);
-  border: 1px solid #bfdbfe;
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
 }
 
 .badge-dot {
@@ -539,20 +543,6 @@ body {
   color: var(--color-danger);
 }
 
-.cvv-tooltip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background-color: var(--color-border);
-  color: var(--color-text-main);
-  font-size: 0.75rem;
-  font-weight: 700;
-  cursor: help;
-}
-
 /* Currency Selector Bar */
 .currency-selector-card {
   display: flex;
@@ -581,9 +571,10 @@ body {
   font-weight: 600;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   color: var(--color-text-main);
   cursor: pointer;
+  max-width: 100%;
 }
 
 .currency-help-text {
@@ -594,7 +585,7 @@ body {
 
 /* Quick Test Cards Panel */
 .test-cards-panel {
-  background-color: #f1f5f9;
+  background-color: var(--color-bg-subtle);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   padding: 0.875rem;
@@ -616,7 +607,7 @@ body {
 }
 
 .btn-chip {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: 20px;
   padding: 0.35rem 0.75rem;
@@ -660,7 +651,7 @@ body {
 
 .btn-primary {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: var(--color-on-primary);
 }
 
 .btn-primary:hover {
@@ -668,7 +659,7 @@ body {
 }
 
 .btn-secondary {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   color: var(--color-text-main);
   border-color: var(--color-border);
 }
@@ -680,11 +671,11 @@ body {
 
 .btn-success {
   background-color: var(--color-success);
-  color: #ffffff;
+  color: var(--color-on-success);
 }
 
 .btn-success:hover {
-  background-color: #166534;
+  background-color: var(--color-success-hover);
 }
 
 .btn-large {
@@ -754,7 +745,8 @@ body {
 
 .review-dl {
   display: grid;
-  grid-template-columns: 110px 1fr;
+  grid-template-columns: minmax(0, 7rem) minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 0.4rem 1rem;
   font-size: 0.9375rem;
 }
@@ -776,6 +768,8 @@ body {
 
 .total-row {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   justify-content: space-between;
   align-items: center;
   font-size: 1.15rem;
@@ -787,7 +781,7 @@ body {
   font-size: 1.4rem;
 }
 
-.total-guarantee {
+.total-note {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   margin-top: 0.4rem;
@@ -807,7 +801,7 @@ body {
   width: 52px;
   height: 52px;
   background-color: var(--color-success);
-  color: #ffffff;
+  color: var(--color-on-success);
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -820,18 +814,18 @@ body {
 .confirmation-title {
   font-size: 1.4rem;
   font-weight: 800;
-  color: #14532d;
+  color: var(--color-success-strong);
   margin-bottom: 0.35rem;
 }
 
 .confirmation-sub {
-  color: #166534;
+  color: var(--color-success-strong);
   font-size: 0.9375rem;
 }
 
 /* Digital Receipt Card */
 .digital-receipt-card {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-md);
   padding: 1.5rem;
@@ -881,7 +875,7 @@ body {
 
 .receipt-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 1rem;
   margin-bottom: 1.25rem;
 }
@@ -896,6 +890,7 @@ body {
 }
 
 .receipt-val {
+  overflow-wrap: anywhere;
   font-size: 0.9375rem;
   color: var(--color-text-main);
 }
@@ -921,6 +916,7 @@ body {
 }
 
 .receipt-footer-notes {
+  overflow-wrap: anywhere;
   border-top: 1px solid var(--color-border);
   padding-top: 0.75rem;
   font-size: 0.8125rem;
@@ -975,7 +971,7 @@ body {
 }
 
 .order-summary-card {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
@@ -1048,26 +1044,13 @@ body {
   font-weight: 800;
 }
 
-.summary-security-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-  padding: 0.65rem 0.85rem;
-  background-color: var(--color-bg-subtle);
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
 /* ==========================================================================
    Transactions Section & Ledger
    ========================================================================== */
 
 .transactions-section {
   margin-top: 3.5rem;
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: clamp(1.25rem, 1rem + 1vw, 2rem);
@@ -1105,7 +1088,10 @@ body {
   font-size: 0.875rem;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  min-width: 220px;
+  min-width: min(220px, 100%);
+  max-width: 100%;
+  color: var(--color-text-main);
+  background-color: var(--color-bg-surface);
 }
 
 .tx-status-select {
@@ -1114,7 +1100,8 @@ body {
   font-weight: 600;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-main);
   cursor: pointer;
 }
 
@@ -1152,7 +1139,7 @@ body {
 }
 
 .tx-table tbody tr:hover {
-  background-color: #f8fafc;
+  background-color: var(--color-bg-subtle);
 }
 
 .loading-cell {
@@ -1176,6 +1163,7 @@ body {
 
 .pagination-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -1206,7 +1194,7 @@ body {
 }
 
 .modal-dialog {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border-radius: var(--radius-lg);
   max-width: 600px;
   width: 100%;
@@ -1263,7 +1251,7 @@ body {
    ========================================================================== */
 
 .app-footer {
-  background-color: #ffffff;
+  background-color: var(--color-bg-surface);
   border-top: 1px solid var(--color-border);
   padding: 1.75rem 1.25rem;
   margin-top: auto;
@@ -1285,13 +1273,6 @@ body {
   line-height: 1.4;
 }
 
-.footer-a11y-badge {
-  margin-top: 0.25rem;
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
 .footer-links a {
   color: var(--color-primary);
   text-decoration: none;
@@ -1304,8 +1285,72 @@ body {
   text-decoration: underline;
 }
 
+/* ==========================================================================
+   Small Screens
+   ========================================================================== */
+
+@media (max-width: 767px) {
+  /* A header that sticks would cover almost a third of a phone screen. */
+  .app-header {
+    position: static;
+  }
+
+  /* As many columns as fit, down to one. rem, so that larger text gets fewer. */
+  .step-progress-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 0.5rem;
+  }
+
+  .step-item {
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  /* Less space around things leaves more room for the things. */
+  .main-layout {
+    padding: 0 0.75rem;
+  }
+
+  .step-container {
+    padding: 1rem;
+  }
+
+  /* A box inside a box wastes width that the receipt needs. */
+  .digital-receipt-card {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .receipt-table {
+    font-size: 0.8125rem;
+  }
+
+  .receipt-total-row th,
+  .receipt-total-row td {
+    font-size: inherit;
+  }
+
+  .receipt-table th,
+  .receipt-table td {
+    padding: 0.5rem 0.125rem;
+  }
+
+  .search-input-wrap,
+  .tx-filters-wrap {
+    max-width: 100%;
+  }
+}
+
 /* Media Print Rules */
 @media print {
+  /* Printing from the receipt dialog prints only the dialog. */
+  body:has(.modal-backdrop:not([hidden])) main,
+  .modal-footer,
+  .btn-close {
+    display: none !important;
+  }
+
   .app-header, .step-progress-nav, .form-actions, .transactions-section, .app-footer, .card-preview-section, .order-summary-card {
     display: none !important;
   }

@@ -1,6 +1,5 @@
 /**
- * VisaPay Flow - Card & Payment Validation Engine
- * Implements strict Luhn Mod-10 algorithm, expiry, CVV, and currency validation.
+ * Checkout Demo - Card number, brand, expiry, CVV and name checks
  */
 
 /**
@@ -65,7 +64,7 @@ function detectCardBrand(cardNumber) {
   }
 
   // Mastercard: 51-55 or 2221-2720
-  if (/^(5[1-5]|2(2[2-9][1-9]|[3-6]\d{2}|7[01]\d|720))/.test(sanitized)) {
+  if (/^(5[1-5]|2(22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720))/.test(sanitized)) {
     return {
       brand: 'Mastercard',
       code: 'mastercard',
@@ -232,43 +231,6 @@ function validateCardholderName(name) {
 }
 
 /**
- * Supported currencies and their formatting options.
- */
-const SUPPORTED_CURRENCIES = {
-  USD: { code: 'USD', symbol: '$', rate: 1.0, locale: 'en-US', name: 'US Dollar' },
-  EUR: { code: 'EUR', symbol: '€', rate: 0.92, locale: 'de-DE', name: 'Euro' },
-  GBP: { code: 'GBP', symbol: '£', rate: 0.79, locale: 'en-GB', name: 'British Pound' },
-  INR: { code: 'INR', symbol: '₹', rate: 86.2, locale: 'en-IN', name: 'Indian Rupee' }
-};
-
-/**
- * Validate supported currency code.
- * @param {string} currencyCode 
- * @returns {boolean}
- */
-function isSupportedCurrency(currencyCode) {
-  return Boolean(currencyCode && SUPPORTED_CURRENCIES[currencyCode.toUpperCase()]);
-}
-
-/**
- * Format currency amount with locale symbol.
- * @param {number} amount 
- * @param {string} currencyCode 
- * @returns {string}
- */
-function formatCurrency(amount, currencyCode = 'USD') {
-  const curr = SUPPORTED_CURRENCIES[currencyCode.toUpperCase()] || SUPPORTED_CURRENCIES.USD;
-  try {
-    return new Intl.NumberFormat(curr.locale, {
-      style: 'currency',
-      currency: curr.code
-    }).format(amount);
-  } catch {
-    return `${curr.symbol}${Number(amount).toFixed(2)}`;
-  }
-}
-
-/**
  * Mask PAN keeping only last 4 digits visible.
  * @param {string} cardNumber 
  * @returns {string}
@@ -288,8 +250,5 @@ module.exports = {
   validateExpiry,
   validateCvv,
   validateCardholderName,
-  SUPPORTED_CURRENCIES,
-  isSupportedCurrency,
-  formatCurrency,
   maskCardNumber
 };

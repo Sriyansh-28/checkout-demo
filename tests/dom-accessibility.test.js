@@ -1,5 +1,6 @@
 /**
- * VisaPay Flow - Automated DOM & Section 508 / WCAG 2.0 AA Accessibility Audit
+ * Checkout Demo - Checks on the text of public/index.html
+ * These only read the HTML file. `npm run smoke` checks how the page behaves in a browser.
  */
 
 const { describe, it } = require('node:test');
@@ -10,9 +11,9 @@ const path = require('path');
 const htmlPath = path.join(__dirname, '../public/index.html');
 const htmlContent = fs.readFileSync(htmlPath, 'utf8');
 
-describe('Section 508 & WCAG 2.0 AA Automated DOM Accessibility Audit', () => {
+describe('Page structure (reads the HTML file only)', () => {
 
-  describe('1. Semantic HTML5 Landmark Structure (WCAG 1.3.1 / Section 508)', () => {
+  describe('1. Landmarks', () => {
     it('should have a top-level <header> landmark with banner role', () => {
       assert.match(htmlContent, /<header[^>]*role=["']banner["'][^>]*>/i, 'Missing <header role="banner">');
     });
@@ -31,7 +32,7 @@ describe('Section 508 & WCAG 2.0 AA Automated DOM Accessibility Audit', () => {
     });
   });
 
-  describe('2. Bypass Blocks & Skip to Content (WCAG 2.4.1 / Section 508)', () => {
+  describe('2. Skip link', () => {
     it('should include a visible keyboard skip link pointing to #main-content', () => {
       assert.match(htmlContent, /<a[^>]*href=["']#main-content["'][^>]*class=["'][^"']*skip-link[^"']*["'][^>]*>Skip to Main Checkout<\/a>/i);
     });
@@ -41,7 +42,7 @@ describe('Section 508 & WCAG 2.0 AA Automated DOM Accessibility Audit', () => {
     });
   });
 
-  describe('3. Form Field Labeling & Association (WCAG 3.3.2 / 1.3.1)', () => {
+  describe('3. Form labels', () => {
     it('every <input> must have an associated visible <label for="..."> or aria-label', () => {
       // Find all input tags
       const inputTags = htmlContent.match(/<input[^>]*>/gi) || [];
@@ -110,7 +111,7 @@ describe('Section 508 & WCAG 2.0 AA Automated DOM Accessibility Audit', () => {
     });
   });
 
-  describe('4. ARIA Live Regions & Error Associations (WCAG 4.1.2 / 3.3.1)', () => {
+  describe('4. Live regions and error messages', () => {
     it('must have dedicated aria-live="assertive" region for critical alerts', () => {
       assert.match(htmlContent, /<div[^>]*aria-live=["']assertive["'][^>]*>/i, 'Missing aria-live="assertive" announcer');
     });
@@ -131,14 +132,14 @@ describe('Section 508 & WCAG 2.0 AA Automated DOM Accessibility Audit', () => {
     });
   });
 
-  describe('5. Modal Dialog Accessibility (WCAG 2.1.2 / WAI-ARIA 1.2)', () => {
+  describe('5. Receipt dialog', () => {
     it('receipt modal must have role="dialog", aria-modal="true", and aria-labelledby', () => {
       assert.match(htmlContent, /<div[^>]*id=["']receipt-modal["'][^>]*role=["']dialog["'][^>]*aria-modal=["']true["'][^>]*aria-labelledby=["']receipt-modal-title["']/i);
       assert.match(htmlContent, /id=["']receipt-modal-title["']/i, 'Missing modal title matching aria-labelledby');
     });
   });
 
-  describe('6. Data Table Accessibility (WCAG 1.3.1)', () => {
+  describe('6. Transaction table', () => {
     it('transaction history table must include caption, thead, tbody, and th scope="col"', () => {
       assert.match(htmlContent, /<caption[^>]*>/i, 'Table missing <caption>');
       assert.match(htmlContent, /<thead[^>]*>/i, 'Table missing <thead>');
@@ -147,7 +148,7 @@ describe('Section 508 & WCAG 2.0 AA Automated DOM Accessibility Audit', () => {
     });
   });
 
-  describe('7. Built-in Accessibility Toolbar (Section 508 / WCAG AAA)', () => {
+  describe('7. Display settings', () => {
     it('must contain toggle buttons with proper aria-pressed states', () => {
       assert.match(htmlContent, /id=["']btn-toggle-contrast["'][^>]*aria-pressed=["']false["']/i);
       assert.match(htmlContent, /id=["']btn-toggle-dyslexia["'][^>]*aria-pressed=["']false["']/i);

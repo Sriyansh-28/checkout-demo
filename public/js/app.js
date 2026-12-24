@@ -1,23 +1,16 @@
 /**
- * VisaPay Flow - Core Application Controller
- * Manages Multi-Step Checkout Flow, Real-time Validation, Cart Conversion, and Transaction Table.
+ * Checkout Demo - The page: four checkout steps, the transaction table and the receipt dialog
  */
 
 document.addEventListener('DOMContentLoaded', () => {
   // Initialize Controllers
-  if (window.VisaCardPreview) window.VisaCardPreview.init();
-  if (window.VisaA11y) window.VisaA11y.init();
+  if (window.CardPreview) window.CardPreview.init();
+  if (window.PageSettings) window.PageSettings.init();
 
   const state = {
     currentStep: 1,
-    baseAmountUsd: 149.99,
+    cartUsdCents: 14999, // $149.99
     currentCurrency: 'USD',
-    rates: {
-      USD: { rate: 1.0, symbol: '$', code: 'USD' },
-      EUR: { rate: 0.92, symbol: '€', code: 'EUR' },
-      GBP: { rate: 0.79, symbol: '£', code: 'GBP' },
-      INR: { rate: 86.2, symbol: '₹', code: 'INR' }
-    },
     customer: {
       name: '',
       email: '',
@@ -33,8 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
       expiry: '',
       cvv: '',
       token: null,
-      brand: 'Visa',
-      last4: '4242'
+      brand: '',
+      last4: ''
     },
     txPagination: {
       page: 1,
@@ -113,18 +106,14 @@ document.addEventListener('DOMContentLoaded', () => {
      Currency Calculation
      ========================================================================== */
 
-  function getConvertedAmount() {
-    const curr = state.rates[state.currentCurrency] || state.rates.USD;
-    const amount = (state.baseAmountUsd * curr.rate).toFixed(2);
-    return {
-      amount: parseFloat(amount),
-      formatted: `${curr.symbol}${amount}`,
-      formattedWithCode: `${curr.symbol}${amount} ${curr.code}`
-    };
+  function getCartTotal() {
+    const amountCents = window.Money.convertUsdCents(state.cartUsdCents, state.currentCurrency);
+    const formatted = window.Money.formatCents(amountCents, state.currentCurrency);
+    return { amountCents, formatted, formattedWithCode: `${formatted} ${state.currentCurrency}` };
   }
 
   function updateCurrencyUI() {
-    const converted = getConvertedAmount();
+    const converted = getCartTotal();
     if (cartItemPrice) cartItemPrice.textContent = converted.formatted;
     if (summarySubtotal) summarySubtotal.textContent = converted.formatted;
     if (summaryTotal) summaryTotal.textContent = converted.formattedWithCode;
@@ -132,15 +121,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const revChargeTotal = document.getElementById('rev-charge-total');
     if (revChargeTotal) revChargeTotal.textContent = converted.formattedWithCode;
 
-    if (window.VisaA11y) {
-      window.VisaA11y.announcePolite(`Currency switched to ${state.currentCurrency}. Total updated to ${converted.formattedWithCode}.`);
-    }
+    // The demo has no fee and no tax, but show the zero in the right currency.
+    const zero = window.Money.formatCents(0, state.currentCurrency);
+    ['summary-fee', 'summary-tax'].forEach(id => { document.getElementById(id).textContent = zero; });
   }
 
   if (currencySelect) {
     currencySelect.addEventListener('change', (e) => {
       state.currentCurrency = e.target.value;
       updateCurrencyUI();
+      if (window.PageSettings) {
+        window.PageSettings.announcePolite(`Currency switched to ${state.currentCurrency}. Total updated to ${getCartTotal().formattedWithCode}.`);
+      }
     });
   }
 
@@ -188,8 +180,8 @@ document.addEventListener('DOMContentLoaded', () => {
       4: 'Step 4: Digital Receipt and Confirmation'
     };
 
-    if (window.VisaA11y) {
-      window.VisaA11y.announcePolite(`${stepNames[targetStep]} active.`);
+    if (window.PageSettings) {
+      window.PageSettings.announcePolite(`${stepNames[targetStep]} active.`);
     }
 
     // Shift keyboard focus to step container heading
@@ -200,6 +192,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  /** Mark a field as wrong (with a message) or right, on screen and for screen readers. */
+  function setFieldState(input, error) {
+    input.classList.toggle('is-invalid', Boolean(error));
+    input.classList.toggle('is-valid', !error);
+    input.setAttribute('aria-invalid', String(Boolean(error)));
+    document.getElementById(`${input.id}-error`).textContent = error || '';
+  }
+
+  /** Remove the marks while a field is empty or half typed. */
+  function clearFieldState(input) {
+    input.classList.remove('is-invalid', 'is-valid');
+    input.removeAttribute('aria-invalid');
+    document.getElementById(`${input.id}-error`).textContent = '';
+  }
+
   /* ==========================================================================
      Step 1 Validation & Submission
      ========================================================================== */
@@ -208,8 +215,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let isValid = true;
 
     const fields = [
-      { id: 'customer-name', name: 'Full Name', check: v => v.trim().length >= 2, err: 'Please enter your full legal name.' },
-      { id: 'customer-email', name: 'Email Address', check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), err: 'Please enter a valid email address.' },
+      { id: 'customer-name', name: 'Full Name', check: v => v.trim().length >= 2, err: 'Please enter a name.' },
+      { id: 'customer-email', name: 'Email Address', check: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()), err: 'Please enter an email address, such as jane@example.com.' },
       { id: 'street-address', name: 'Street Address', check: v => v.trim().length >= 5, err: 'Please enter a valid street address.' },
       { id: 'city-input', name: 'City', check: v => v.trim().length >= 2, err: 'Please enter your city.' },
       { id: 'state-input', name: 'State', check: v => v.trim().length >= 2, err: 'Please enter your state or province.' },
@@ -217,25 +224,13 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     fields.forEach(field => {
-      const input = document.getElementById(field.id);
-      const errorSpan = document.getElementById(`${field.id}-error`);
-      if (!input || !errorSpan) return;
-
-      if (!field.check(input.value)) {
-        isValid = false;
-        input.classList.add('is-invalid');
-        input.setAttribute('aria-invalid', 'true');
-        errorSpan.textContent = field.err;
-      } else {
-        input.classList.remove('is-invalid');
-        input.classList.add('is-valid');
-        input.setAttribute('aria-invalid', 'false');
-        errorSpan.textContent = '';
-      }
+      const isRight = field.check(document.getElementById(field.id).value);
+      if (!isRight) isValid = false;
+      setFieldState(document.getElementById(field.id), isRight ? '' : field.err);
     });
 
-    if (!isValid && window.VisaA11y) {
-      window.VisaA11y.announceAssertive('Form contains errors. Please check the marked fields.');
+    if (!isValid && window.PageSettings) {
+      window.PageSettings.announceAssertive('Form contains errors. Please check the marked fields.');
     }
 
     return isValid;
@@ -260,7 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Auto-populate cardholder name if empty
       if (inputCardName && !inputCardName.value.trim()) {
         inputCardName.value = state.customer.name;
-        if (window.VisaCardPreview) window.VisaCardPreview.updateName(state.customer.name);
+        if (window.CardPreview) window.CardPreview.updateName(state.customer.name);
       }
 
       goToStep(2);
@@ -275,9 +270,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (inputCardName) {
     inputCardName.addEventListener('input', (e) => {
       const val = e.target.value;
-      if (window.VisaCardPreview) window.VisaCardPreview.updateName(val);
-      document.getElementById('cardholder-name-error').textContent = '';
-      inputCardName.classList.remove('is-invalid');
+      if (window.CardPreview) window.CardPreview.updateName(val);
+      clearFieldState(inputCardName);
     });
   }
 
@@ -285,62 +279,52 @@ document.addEventListener('DOMContentLoaded', () => {
   if (inputCardNum) {
     inputCardNum.addEventListener('input', (e) => {
       const raw = e.target.value;
-      const clean = window.VisaLuhn.sanitizeCardNumber(raw);
-      const formatted = window.VisaLuhn.formatCardNumber(clean);
+      const clean = window.CardRules.sanitizeCardNumber(raw);
+      const formatted = window.CardRules.formatCardNumber(clean);
       e.target.value = formatted;
 
       // Update 3D card preview
-      if (window.VisaCardPreview) window.VisaCardPreview.updateNumber(formatted);
+      if (window.CardPreview) window.CardPreview.updateNumber(formatted);
 
       // Detect Brand
-      const brandInfo = window.VisaLuhn.detectCardBrand(clean);
+      const brandInfo = window.CardRules.detectCardBrand(clean);
       if (cardBrandText) cardBrandText.textContent = brandInfo.brand;
       if (cardBrandBadge) {
         cardBrandBadge.className = `brand-badge brand-${brandInfo.code}`;
       }
 
       // Luhn Check if 13-19 digits
-      const errorSpan = document.getElementById('card-number-error');
       if (clean.length >= 13) {
-        const isLuhnValid = window.VisaLuhn.validateLuhn(clean);
+        const isLuhnValid = window.CardRules.validateLuhn(clean);
+        setFieldState(inputCardNum, isLuhnValid ? '' : 'Card number checksum is invalid.');
         if (isLuhnValid) {
-          inputCardNum.classList.remove('is-invalid');
-          inputCardNum.classList.add('is-valid');
-          inputCardNum.setAttribute('aria-invalid', 'false');
           if (luhnIndicator) luhnIndicator.textContent = '✓';
           if (cardLuhnStatus) {
             cardLuhnStatus.textContent = 'Luhn Check: Valid';
             cardLuhnStatus.className = 'luhn-badge valid';
           }
-          if (errorSpan) errorSpan.textContent = '';
         } else {
-          inputCardNum.classList.add('is-invalid');
-          inputCardNum.classList.remove('is-valid');
-          inputCardNum.setAttribute('aria-invalid', 'true');
           if (luhnIndicator) luhnIndicator.textContent = '✗';
           if (cardLuhnStatus) {
             cardLuhnStatus.textContent = 'Luhn Check: Invalid Checksum';
             cardLuhnStatus.className = 'luhn-badge invalid';
           }
-          if (errorSpan) errorSpan.textContent = 'Card number checksum is invalid.';
         }
       } else {
-        inputCardNum.classList.remove('is-valid', 'is-invalid');
-        inputCardNum.removeAttribute('aria-invalid');
+        clearFieldState(inputCardNum);
         if (luhnIndicator) luhnIndicator.textContent = '';
         if (cardLuhnStatus) {
           cardLuhnStatus.textContent = clean.length > 0 ? `Digits: ${clean.length}/16` : '';
           cardLuhnStatus.className = 'luhn-badge';
         }
-        if (errorSpan) errorSpan.textContent = '';
       }
     });
 
     inputCardNum.addEventListener('blur', () => {
-      const clean = window.VisaLuhn.sanitizeCardNumber(inputCardNum.value);
-      if (clean.length > 0 && !window.VisaLuhn.validateLuhn(clean)) {
-        if (window.VisaA11y) {
-          window.VisaA11y.announceAssertive('Alert: Card number failed Luhn checksum validation.');
+      const clean = window.CardRules.sanitizeCardNumber(inputCardNum.value);
+      if (clean.length > 0 && !window.CardRules.validateLuhn(clean)) {
+        if (window.PageSettings) {
+          window.PageSettings.announceAssertive('Alert: Card number failed Luhn checksum validation.');
         }
       }
     });
@@ -349,24 +333,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // 3. Expiration Date Formatting & Sync
   if (inputCardExp) {
     inputCardExp.addEventListener('input', (e) => {
-      const formatted = window.VisaLuhn.formatExpiry(e.target.value);
+      const formatted = window.CardRules.formatExpiry(e.target.value);
       e.target.value = formatted;
-      if (window.VisaCardPreview) window.VisaCardPreview.updateExpiry(formatted);
+      if (window.CardPreview) window.CardPreview.updateExpiry(formatted);
 
-      const errorSpan = document.getElementById('card-expiry-error');
       if (formatted.length === 5) {
-        if (!window.VisaLuhn.validateExpiry(formatted)) {
-          inputCardExp.classList.add('is-invalid');
-          inputCardExp.setAttribute('aria-invalid', 'true');
-          if (errorSpan) errorSpan.textContent = 'Card has expired or month is invalid.';
-        } else {
-          inputCardExp.classList.remove('is-invalid');
-          inputCardExp.classList.add('is-valid');
-          inputCardExp.setAttribute('aria-invalid', 'false');
-          if (errorSpan) errorSpan.textContent = '';
-        }
+        setFieldState(inputCardExp, window.CardRules.validateExpiry(formatted) ? '' : 'Card has expired or month is invalid.');
+      } else {
+        clearFieldState(inputCardExp);
       }
     });
+  }
+
+  /** American Express uses 4 digits, everything else 3. The server applies the same rule. */
+  function cvvLength() {
+    return window.CardRules.detectCardBrand(inputCardNum.value).cvvLength;
   }
 
   // 4. CVV Masking & Preview Sync
@@ -374,14 +355,12 @@ document.addEventListener('DOMContentLoaded', () => {
     inputCardCvv.addEventListener('input', (e) => {
       const clean = e.target.value.replace(/\D/g, '');
       e.target.value = clean;
-      if (window.VisaCardPreview) window.VisaCardPreview.updateCvv(clean);
+      if (window.CardPreview) window.CardPreview.updateCvv(clean);
 
-      const errorSpan = document.getElementById('card-cvv-error');
-      if (clean.length >= 3) {
-        inputCardCvv.classList.remove('is-invalid');
-        inputCardCvv.classList.add('is-valid');
-        inputCardCvv.setAttribute('aria-invalid', 'false');
-        if (errorSpan) errorSpan.textContent = '';
+      if (clean.length === cvvLength()) {
+        setFieldState(inputCardCvv, '');
+      } else {
+        clearFieldState(inputCardCvv);
       }
     });
   }
@@ -412,47 +391,25 @@ document.addEventListener('DOMContentLoaded', () => {
         inputCardCvv.dispatchEvent(new Event('input'));
       }
 
-      if (window.VisaA11y) {
-        window.VisaA11y.announcePolite(`Test card details loaded for ${name}.`);
+      if (window.PageSettings) {
+        window.PageSettings.announcePolite(`Test card details loaded for ${name}.`);
       }
     });
   });
 
   // Step 2 Form Submission
   function validateStep2() {
-    let isValid = true;
+    const checks = [
+      [inputCardName, inputCardName.value.trim().length >= 2, 'Please enter the cardholder name.'],
+      [inputCardNum, window.CardRules.validateLuhn(inputCardNum.value), 'Please enter a valid card number.'],
+      [inputCardExp, window.CardRules.validateExpiry(inputCardExp.value), 'Please enter a valid expiration date (MM/YY).'],
+      [inputCardCvv, inputCardCvv.value.length === cvvLength(), `Please enter the ${cvvLength()}-digit security code.`]
+    ];
+    checks.forEach(([input, isRight, message]) => setFieldState(input, isRight ? '' : message));
+    const isValid = checks.every(([, isRight]) => isRight);
 
-    // Cardholder Name
-    if (!inputCardName.value.trim() || inputCardName.value.trim().length < 2) {
-      isValid = false;
-      inputCardName.classList.add('is-invalid');
-      document.getElementById('cardholder-name-error').textContent = 'Please enter cardholder full name.';
-    }
-
-    // Card Number Luhn Check
-    const cleanPan = window.VisaLuhn.sanitizeCardNumber(inputCardNum.value);
-    if (!window.VisaLuhn.validateLuhn(cleanPan)) {
-      isValid = false;
-      inputCardNum.classList.add('is-invalid');
-      document.getElementById('card-number-error').textContent = 'Please enter a valid card number passing Luhn checksum.';
-    }
-
-    // Expiry Check
-    if (!window.VisaLuhn.validateExpiry(inputCardExp.value)) {
-      isValid = false;
-      inputCardExp.classList.add('is-invalid');
-      document.getElementById('card-expiry-error').textContent = 'Please enter a valid expiration date (MM/YY).';
-    }
-
-    // CVV Check
-    if (!inputCardCvv.value.trim() || inputCardCvv.value.trim().length < 3) {
-      isValid = false;
-      inputCardCvv.classList.add('is-invalid');
-      document.getElementById('card-cvv-error').textContent = 'Please enter a 3 or 4 digit security code.';
-    }
-
-    if (!isValid && window.VisaA11y) {
-      window.VisaA11y.announceAssertive('Please fix the highlighted card payment errors.');
+    if (!isValid && window.PageSettings) {
+      window.PageSettings.announceAssertive('Please fix the highlighted card payment errors.');
     }
 
     return isValid;
@@ -463,14 +420,17 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       if (!validateStep2()) return;
 
-      const cleanPan = window.VisaLuhn.sanitizeCardNumber(inputCardNum.value);
+      const cleanPan = window.CardRules.sanitizeCardNumber(inputCardNum.value);
       state.payment = {
         cardholderName: inputCardName.value.trim(),
         cardNumber: cleanPan,
         expiry: inputCardExp.value.trim(),
         cvv: inputCardCvv.value.trim(),
-        brand: window.VisaLuhn.detectCardBrand(cleanPan).brand,
-        last4: cleanPan.slice(-4)
+        brand: window.CardRules.detectCardBrand(cleanPan).brand,
+        last4: cleanPan.slice(-4),
+        token: null,
+        // One key for this checkout, so clicking Authorize again can't pay twice.
+        idempotencyKey: `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
       };
 
       // Populate Step 3 Review Screen
@@ -490,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (revCardMasked) revCardMasked.textContent = `${state.payment.brand} ending in •••• ${state.payment.last4}`;
       if (revCardName) revCardName.textContent = state.payment.cardholderName.toUpperCase();
       if (revCardExpiry) revCardExpiry.textContent = state.payment.expiry;
-      if (revChargeTotal) revChargeTotal.textContent = getConvertedAmount().formattedWithCode;
+      if (revChargeTotal) revChargeTotal.textContent = getCartTotal().formattedWithCode;
 
       goToStep(3);
     });
@@ -506,40 +466,53 @@ document.addEventListener('DOMContentLoaded', () => {
      Step 3: Authorization Submission & Tokenization Pipeline
      ========================================================================== */
 
+  /** The server has swapped the card for a token, so drop the number and CVV from the page. */
+  function forgetCard() {
+    state.payment.cardNumber = '';
+    state.payment.cvv = '';
+    [inputCardNum, inputCardCvv].forEach(input => {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    });
+    if (window.CardPreview) window.CardPreview.updateNumber(`•••• •••• •••• ${state.payment.last4}`);
+  }
+
   if (btnSubmitAuth) {
     btnSubmitAuth.addEventListener('click', async () => {
       // Set button loading state
       btnSubmitAuth.disabled = true;
       if (authBtnSpinner) authBtnSpinner.classList.remove('sr-only');
-      if (authBtnLabel) authBtnLabel.textContent = 'Encrypting & Authorizing...';
+      if (authBtnLabel) authBtnLabel.textContent = 'Authorizing...';
 
-      if (window.VisaA11y) {
-        window.VisaA11y.announcePolite('Encrypting card data and dispatching authorization request to Visa network.');
+      if (window.PageSettings) {
+        window.PageSettings.announcePolite('Running the demo payment.');
       }
 
       try {
-        // Step A: Tokenize Card Data
-        const tokenRes = await window.VisaPaymentAPI.tokenizeCard({
-          cardNumber: state.payment.cardNumber,
-          cardholderName: state.payment.cardholderName,
-          expiry: state.payment.expiry,
-          cvv: state.payment.cvv
-        });
+        // Step A: Swap the card for a token. A retry after a lost reply already has one.
+        if (!state.payment.token) {
+          const tokenRes = await window.PaymentApi.tokenizeCard({
+            cardNumber: state.payment.cardNumber,
+            cardholderName: state.payment.cardholderName,
+            expiry: state.payment.expiry,
+            cvv: state.payment.cvv
+          });
 
-        if (!tokenRes.ok || !tokenRes.data.success) {
-          throw new Error(tokenRes.data.error || 'Card tokenization failed.');
+          if (!tokenRes.ok || !tokenRes.data.success) {
+            throw new Error(tokenRes.data.error || 'Card tokenization failed.');
+          }
+
+          state.payment.token = tokenRes.data.token;
+          forgetCard();
         }
 
-        const token = tokenRes.data.token;
-        const converted = getConvertedAmount();
-
-        // Step B: Authorize Payment with Idempotency Key
-        const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-        const authRes = await window.VisaPaymentAPI.authorizePayment({
-          token,
-          amount: converted.amount,
+        // Step B: Authorize the payment with this checkout's idempotency key
+        const { amountCents } = getCartTotal();
+        const authRes = await window.PaymentApi.authorizePayment({
+          token: state.payment.token,
+          amountCents,
           currency: state.currentCurrency,
-          idempotencyKey,
+          idempotencyKey: state.payment.idempotencyKey,
           customerEmail: state.customer.email,
           billingAddress: {
             street: state.customer.street,
@@ -549,19 +522,19 @@ document.addEventListener('DOMContentLoaded', () => {
             country: state.customer.country
           },
           items: [
-            { id: 'visa_cloud_ent', name: 'VisaPay Cloud Enterprise Subscription', quantity: 1, unitPrice: converted.amount }
+            { id: 'sample_plan', name: 'Sample annual plan', quantity: 1, unitPriceCents: amountCents }
           ]
         });
 
         if (!authRes.ok || !authRes.data.success) {
           const errMsg = authRes.data.declineReason || authRes.data.error || 'Payment authorization was declined.';
-          alert(`Transaction Declined: ${errMsg}`);
-          if (window.VisaA11y) {
-            window.VisaA11y.announceAssertive(`Payment Authorization Failed: ${errMsg}`);
+          alert(`Demo payment not authorized: ${errMsg}`);
+          if (window.PageSettings) {
+            window.PageSettings.announceAssertive(`Demo payment not authorized: ${errMsg}`);
           }
           btnSubmitAuth.disabled = false;
           if (authBtnSpinner) authBtnSpinner.classList.add('sr-only');
-          if (authBtnLabel) authBtnLabel.textContent = 'Authorize Payment Now';
+          if (authBtnLabel) authBtnLabel.textContent = 'Authorize Demo Payment';
           return;
         }
 
@@ -570,8 +543,8 @@ document.addEventListener('DOMContentLoaded', () => {
         populateDigitalReceipt(receipt);
 
         goToStep(4);
-        if (window.VisaA11y) {
-          window.VisaA11y.announcePolite('Success! Payment authorized. Your verified digital receipt is displayed.');
+        if (window.PageSettings) {
+          window.PageSettings.announcePolite('Demo payment authorized. The receipt is shown.');
         }
 
         // Refresh transaction table to show latest entry
@@ -579,13 +552,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       } catch (err) {
         alert(`Payment error: ${err.message}`);
-        if (window.VisaA11y) {
-          window.VisaA11y.announceAssertive(`Payment Error: ${err.message}`);
+        if (window.PageSettings) {
+          window.PageSettings.announceAssertive(`Payment Error: ${err.message}`);
         }
       } finally {
         btnSubmitAuth.disabled = false;
         if (authBtnSpinner) authBtnSpinner.classList.add('sr-only');
-        if (authBtnLabel) authBtnLabel.textContent = 'Authorize Payment Now';
+        if (authBtnLabel) authBtnLabel.textContent = 'Authorize Demo Payment';
       }
     });
   }
@@ -610,6 +583,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (recRrn) recRrn.textContent = receipt.paymentDetails.networkRrn;
     if (recCardInfo) recCardInfo.textContent = `${receipt.paymentDetails.cardBrand} •••• ${receipt.paymentDetails.cardLast4}`;
     if (recSubtotal) recSubtotal.textContent = receipt.financials.formattedTotal;
+    document.getElementById('rec-fee').textContent = window.Money.formatCents(receipt.financials.processingFeeCents, receipt.financials.currency);
     if (recTotal) recTotal.textContent = `${receipt.financials.formattedTotal} ${receipt.financials.currency}`;
     if (recCardholder) recCardholder.textContent = receipt.paymentDetails.cardholderName;
     if (recEmail) recEmail.textContent = receipt.billing.customerEmail;
@@ -627,12 +601,12 @@ document.addEventListener('DOMContentLoaded', () => {
     btnNewCheckout.addEventListener('click', () => {
       if (formStep1) formStep1.reset();
       if (formStep2) formStep2.reset();
-      if (window.VisaCardPreview) {
-        window.VisaCardPreview.updateNumber('');
-        window.VisaCardPreview.updateName('');
-        window.VisaCardPreview.updateExpiry('');
-        window.VisaCardPreview.updateCvv('');
-        window.VisaCardPreview.flipToFront();
+      if (window.CardPreview) {
+        window.CardPreview.updateNumber('');
+        window.CardPreview.updateName('');
+        window.CardPreview.updateExpiry('');
+        window.CardPreview.updateCvv('');
+        window.CardPreview.flipToFront();
       }
       goToStep(1);
     });
@@ -644,9 +618,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function loadTransactions() {
     if (!txTableBody) return;
-    txTableBody.innerHTML = `<tr><td colspan="9" class="text-center loading-cell">Fetching real-time transaction ledger...</td></tr>`;
+    txTableBody.innerHTML = `<tr><td colspan="9" class="text-center loading-cell">Loading transactions...</td></tr>`;
 
-    const res = await window.VisaPaymentAPI.fetchTransactions({
+    const res = await window.PaymentApi.fetchTransactions({
       page: state.txPagination.page,
       limit: state.txPagination.limit,
       status: state.txPagination.status,
@@ -680,11 +654,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       rowsHtml += `
         <tr>
-          <td><strong class="font-mono">${tx.transactionId}</strong></td>
+          <td><strong class="font-mono">${tx.transactionId}</strong>${tx.isSample ? ' (sample)' : ''}</td>
           <td><span class="font-mono">${tx.authCode}</span></td>
           <td>${tx.cardholderName}</td>
           <td>${tx.brand} •••• ${tx.last4}</td>
-          <td><strong>${tx.currency} ${Number(tx.amount).toFixed(2)}</strong></td>
+          <td><strong>${window.Money.formatCents(tx.amountCents, tx.currency)} ${tx.currency}</strong></td>
           <td><span class="badge-status ${badgeClass}">${tx.status}</span></td>
           <td>${tx.riskLevel}</td>
           <td><time datetime="${tx.timestamp}">${dateStr}</time></td>
@@ -767,16 +741,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openReceiptModal(tx) {
     if (!receiptModal || !modalReceiptContent) return;
+    const total = `${window.Money.formatCents(tx.amountCents, tx.currency)} ${tx.currency}`;
 
     modalReceiptContent.innerHTML = `
       <div class="digital-receipt-card" style="border:none; box-shadow:none; padding:0;">
         <div class="receipt-header">
           <div class="receipt-brand">
-            <span class="visa-badge">VISA</span>
-            <span class="receipt-label">Network Verification Receipt</span>
+            <span class="demo-badge">DEMO</span>
+            <span class="receipt-label">Demo receipt, not proof of payment</span>
           </div>
           <div class="receipt-ref-group">
-            <span class="receipt-number">${tx.receipt ? tx.receipt.receiptNumber : 'REC-AUDIT'}</span>
+            <span class="receipt-number">${tx.receiptNumber || 'Sample row, no receipt'}</span>
             <span class="receipt-date">${new Date(tx.timestamp).toLocaleString()}</span>
           </div>
         </div>
@@ -809,35 +784,35 @@ document.addEventListener('DOMContentLoaded', () => {
           </thead>
           <tbody>
             <tr>
-              <td>Checkout Charge (${tx.cardholderName})</td>
-              <td class="text-right">${tx.currency} ${Number(tx.amount).toFixed(2)}</td>
+              <td>Demo checkout (${tx.cardholderName})</td>
+              <td class="text-right">${total}</td>
             </tr>
           </tbody>
           <tfoot>
             <tr class="receipt-total-row">
-              <th scope="row" class="text-right">Authorized Total:</th>
-              <td class="text-right">${tx.currency} ${Number(tx.amount).toFixed(2)}</td>
+              <th scope="row" class="text-right">Total:</th>
+              <td class="text-right">${total}</td>
             </tr>
           </tfoot>
         </table>
 
         <div class="receipt-footer-notes">
-          <p>Network RRN: <span class="font-mono">${tx.networkRrn}</span> | Settlement: <strong>${tx.settlementStatus || 'SETTLED'}</strong></p>
+          <p>Reference (random): <span class="font-mono">${tx.networkRrn}</span> | Settlement (simulated): <strong>${tx.settlementStatus}</strong></p>
         </div>
       </div>
     `;
 
-    if (window.VisaA11y) {
-      window.VisaA11y.trapFocus(receiptModal, () => {
+    if (window.PageSettings) {
+      window.PageSettings.trapFocus(receiptModal, () => {
         // Closed callback
       });
-      window.VisaA11y.announcePolite(`Receipt dialog opened for transaction ${tx.transactionId}`);
+      window.PageSettings.announcePolite(`Receipt dialog opened for transaction ${tx.transactionId}`);
     }
   }
 
   function closeModal() {
-    if (window.VisaA11y) {
-      window.VisaA11y.releaseFocus(receiptModal);
+    if (window.PageSettings) {
+      window.PageSettings.releaseFocus(receiptModal);
     } else if (receiptModal) {
       receiptModal.setAttribute('hidden', '');
     }

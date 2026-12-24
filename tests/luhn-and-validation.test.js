@@ -1,5 +1,5 @@
 /**
- * VisaPay Flow - Luhn Algorithm & Validation Test Suite
+ * Checkout Demo - Luhn Algorithm & Validation Test Suite
  */
 
 const { describe, it } = require('node:test');
@@ -11,13 +11,13 @@ const {
   validateExpiry,
   validateCvv,
   validateCardholderName,
-  isSupportedCurrency,
-  formatCurrency,
   maskCardNumber
 } = require('../src/validators/cardValidator');
+const { isSupportedCurrency, formatCents } = require('../src/money');
+const browserCard = require('../public/js/luhn');
 
 describe('Luhn Mod-10 Checksum Algorithm Verification', () => {
-  it('should validate authentic Visa test card numbers', () => {
+  it('should accept well-known test card numbers', () => {
     assert.strictEqual(validateLuhn('4000123456789017'), true);
     assert.strictEqual(validateLuhn('4242 4242 4242 4242'), true);
     assert.strictEqual(validateLuhn('4111-1111-1111-1111'), true);
@@ -54,6 +54,31 @@ describe('Card Brand Detection & Formatting', () => {
     const amex = detectCardBrand('378282246310005');
     assert.strictEqual(amex.brand, 'American Express');
     assert.deepStrictEqual(amex.cvvLength, [4]);
+  });
+
+  it('should detect every Mastercard range: 51-55 and 2221-2720', () => {
+    for (let prefix = 1000; prefix <= 9999; prefix++) {
+      const isMastercard = (prefix >= 5100 && prefix <= 5599) || (prefix >= 2221 && prefix <= 2720);
+      assert.strictEqual(detectCardBrand(`${prefix}000000000000`).code === 'mastercard', isMastercard, `prefix ${prefix}`);
+    }
+  });
+
+  it('should detect every Discover range: 6011, 622126-622925, 644-649 and 65', () => {
+    for (let prefix = 600000; prefix <= 699999; prefix++) {
+      const isDiscover = (prefix >= 601100 && prefix <= 601199) || (prefix >= 622126 && prefix <= 622925) || (prefix >= 644000 && prefix <= 659999);
+      assert.strictEqual(detectCardBrand(`${prefix}0000000000`).code === 'discover', isDiscover, `prefix ${prefix}`);
+    }
+  });
+
+  it('should give the same brand in the browser copy and the server copy', () => {
+    // Every four-digit prefix, then every six-digit one around 622126-622925, the only range that needs six.
+    const prefixes = [];
+    for (let prefix = 1000; prefix <= 9999; prefix++) prefixes.push(prefix * 100);
+    for (let prefix = 622000; prefix <= 623000; prefix++) prefixes.push(prefix);
+    for (const prefix of prefixes) {
+      const number = `${prefix}0000000000`;
+      assert.strictEqual(browserCard.detectCardBrand(number).code, detectCardBrand(number).code, `prefix ${prefix}`);
+    }
   });
 
   it('should format standard PAN with 4-digit spacing', () => {
@@ -129,7 +154,7 @@ describe('Multi-Currency Validation & Formatting', () => {
   });
 
   it('should format currency correctly with symbol', () => {
-    const formatted = formatCurrency(149.99, 'USD');
+    const formatted = formatCents(14999, 'USD');
     assert.match(formatted, /\$149\.99/);
   });
 });

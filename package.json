@@ -1,7 +1,7 @@
 {
-  "name": "visapay-flow",
+  "name": "checkout-demo",
   "version": "1.0.0",
-  "description": "VisaPay Flow — Accessible Cross-Platform Digital Payment & Checkout Portal compliant with Section 508 and WCAG 2.0 AA.",
+  "description": "A demo checkout page with a simulated payment API. It takes no real payments.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,22 +9,27 @@
     "test:validation": "node --test tests/luhn-and-validation.test.js",
     "test:api": "node --test tests/api-payment-flow.test.js",
     "test:a11y": "node --test tests/dom-accessibility.test.js",
-    "data:generate": "node usability-and-sdlc/generate_usability_data.js"
+    "lint": "eslint .",
+    "smoke": "node --test tests/browser/smoke.js"
   },
   "keywords": [
-    "visa",
-    "payments",
     "checkout",
+    "demo",
     "accessibility",
-    "wcag",
-    "section-508",
+    "idempotency",
     "luhn-algorithm",
-    "tokenization",
     "express"
   ],
-  "author": "Google DeepMind Advanced Agentic Coding Pair",
+  "author": "Sriyansh (https://github.com/Sriyansh-28)",
   "license": "Apache-2.0",
   "dependencies": {
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "axe-core": "^4.14.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright-core": "^1.66.1"
   }
 }

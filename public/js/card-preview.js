@@ -1,12 +1,12 @@
 /**
- * VisaPay Flow - Interactive 3D Virtual Visa Card Preview Controller
+ * Checkout Demo - The card picture that fills in as you type
  */
 
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.VisaCardPreview = factory();
+    root.CardPreview = factory();
   }
 }(typeof self !== 'undefined' ? self : this, function () {
 
@@ -60,25 +60,15 @@
 
     updateNumber(formattedNumber) {
       if (!this.numDisplay) return;
-      const clean = (formattedNumber || '').trim();
-
-      if (!clean) {
-        this.numDisplay.innerHTML = `
-          <span class="pan-group">••••</span>
-          <span class="pan-group">••••</span>
-          <span class="pan-group">••••</span>
-          <span class="pan-group">••••</span>
-        `;
-        return;
-      }
-
-      const groups = clean.split(' ');
-      let html = '';
-      for (let i = 0; i < 4; i++) {
-        const grp = groups[i] || '••••';
-        html += `<span class="pan-group">${grp.padEnd(4, '•')}</span>`;
-      }
-      this.numDisplay.innerHTML = html;
+      const groups = (formattedNumber || '').trim().split(' ');
+      // American Express cards start with 34 or 37 and are written 4-6-5.
+      const sizes = /^3[47]/.test(groups[0]) ? [4, 6, 5] : [4, 4, 4, 4];
+      this.numDisplay.replaceChildren(...sizes.map((size, i) => {
+        const span = document.createElement('span');
+        span.className = 'pan-group';
+        span.textContent = (groups[i] || '').padEnd(size, '•');
+        return span;
+      }));
     }
 
     updateName(name) {

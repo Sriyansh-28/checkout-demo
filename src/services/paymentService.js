@@ -1,42 +1,51 @@
 /**
- * VisaPay Flow - Payment Authorization & Fraud Engine Service
- * Handles authorization requests, idempotency enforcement, fraud risk assessment, and receipt generation.
+ * Checkout Demo - Simulated payment authorization
+ * Checks the request, applies a few made-up risk rules and writes a receipt. No bank is contacted.
  */
 
 const crypto = require('crypto');
 const tokenService = require('./tokenService');
 const transactionStore = require('./transactionStore');
-const { isSupportedCurrency, formatCurrency } = require('../validators/cardValidator');
+const { isSupportedCurrency, isWholeCents, convertUsdCents, formatCents } = require('../money');
+
+// Limits are set in US cents and converted before they are compared with an amount.
+const HIGH_VALUE_USD_CENTS = 1000000; // $10,000
+const MODERATE_VALUE_USD_CENTS = 300000; // $3,000
+
+/** Time spent on this server since startedAt, in milliseconds with three decimals. */
+function msSince(startedAt) {
+  return Math.round((performance.now() - startedAt) * 1000) / 1000;
+}
 
 class PaymentService {
   constructor() {
-    // Track recent request timestamps by IP/token for velocity checks
+    // Recent payment times for each card, for the "too many in a minute" rule
     this.velocityTracker = new Map();
   }
 
   /**
    * Evaluate fraud risk based on transaction parameters.
    * @param {object} params
-   * @param {number} params.amount
+   * @param {number} params.amountCents
    * @param {string} params.currency
    * @param {object} params.cardData
    * @returns {{ score: number, level: string, flags: string[] }}
    */
-  evaluateFraudRisk({ amount, currency, cardData }) {
+  evaluateFraudRisk({ amountCents, currency, cardData }) {
     let score = 0.05; // Base low risk
     const flags = [];
 
     // Amount thresholds
-    if (amount > 10000) {
+    if (amountCents > convertUsdCents(HIGH_VALUE_USD_CENTS, currency)) {
       score += 0.75;
       flags.push('HIGH_VALUE_TRANSACTION_THRESHOLD');
-    } else if (amount > 3000) {
+    } else if (amountCents > convertUsdCents(MODERATE_VALUE_USD_CENTS, currency)) {
       score += 0.25;
       flags.push('MODERATE_VALUE_TRANSACTION');
     }
 
     // Test card decline triggers
-    if (cardData._cvvForTesting === '000') {
+    if (cardData.simulateDecline) {
       score = 0.99;
       flags.push('SIMULATED_TEST_DECLINE_RULE_TRIGGERED');
     }
@@ -71,7 +80,7 @@ class PaymentService {
    * Authorize a payment transaction.
    * @param {object} payload
    * @param {string} payload.token
-   * @param {number} payload.amount
+   * @param {number} payload.amountCents - Whole cents: 14999 is $149.99
    * @param {string} payload.currency
    * @param {string} [payload.idempotencyKey]
    * @param {string} [payload.customerEmail]
@@ -80,7 +89,7 @@ class PaymentService {
    * @returns {Promise<object>}
    */
   async authorize(payload) {
-    const startTime = Date.now();
+    const startedAt = performance.now();
 
     if (!payload || typeof payload !== 'object') {
       return {
@@ -89,7 +98,7 @@ class PaymentService {
       };
     }
 
-    const { token, amount, currency, idempotencyKey, customerEmail, billingAddress, items } = payload;
+    const { token, amountCents, currency, idempotencyKey, customerEmail, billingAddress, items } = payload;
 
     // 1. Idempotency Key Validation & Replay Check
     if (idempotencyKey) {
@@ -101,12 +110,13 @@ class PaymentService {
           body: {
             success: existingTx.status === 'AUTHORIZED',
             status: existingTx.status,
+            declineReason: existingTx.declineReason,
             transactionId: existingTx.transactionId,
             authCode: existingTx.authCode,
             idempotencyKey: existingTx.idempotencyKey,
             isIdempotencyReplay: true,
             telemetry: {
-              latencyMs: 12,
+              latencyMs: msSince(startedAt),
               fraudRiskScore: existingTx.fraudRiskScore,
               riskLevel: existingTx.riskLevel,
               networkRrn: existingTx.networkRrn
@@ -135,11 +145,10 @@ class PaymentService {
     }
 
     // 3. Validate Amount
-    const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (!isWholeCents(amountCents)) {
       return {
         statusCode: 400,
-        body: { error: 'Amount must be a positive number greater than 0.', field: 'amount' }
+        body: { error: 'amountCents must be a whole number of cents greater than 0. For $149.99, send 14999.', field: 'amountCents' }
       };
     }
 
@@ -155,7 +164,7 @@ class PaymentService {
 
     // 5. Fraud & Risk Evaluation
     const riskAnalysis = this.evaluateFraudRisk({
-      amount: parsedAmount,
+      amountCents,
       currency: normCurrency,
       cardData: cardRecord
     });
@@ -179,18 +188,17 @@ class PaymentService {
     const networkRrn = String(Math.floor(100000000000 + Math.random() * 900000000000));
     const transactionId = `txn_${crypto.randomBytes(8).toString('hex')}`;
     const timestamp = new Date().toISOString();
-    const simulatedProcessingTime = Math.floor(75 + Math.random() * 85); // 75-160ms
-    const totalLatency = (Date.now() - startTime) + simulatedProcessingTime;
+    const latencyMs = msSince(startedAt);
 
     // Digital Receipt Generation
-    const formattedTotal = formatCurrency(parsedAmount, normCurrency);
+    const formattedTotal = formatCents(amountCents, normCurrency);
     const receipt = {
       receiptNumber: `REC-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
       merchant: {
-        name: 'VisaPay Flow Digital Network',
-        merchantId: 'MID-VISAPAY-8820',
-        terminalId: 'TID-ONLINE-01',
-        supportEmail: 'support@visapayflow.network'
+        name: 'Checkout Demo',
+        merchantId: 'MID-DEMO',
+        terminalId: 'TID-DEMO-01',
+        supportEmail: 'support@example.com'
       },
       paymentDetails: {
         transactionId,
@@ -204,25 +212,19 @@ class PaymentService {
         networkRrn
       },
       billing: {
-        customerEmail: customerEmail || 'guest.checkout@visapayflow.network',
-        address: billingAddress || {
-          street: '123 Market Street',
-          city: 'San Francisco',
-          state: 'CA',
-          postalCode: '94105',
-          country: 'US'
-        }
+        customerEmail: customerEmail || null,
+        address: billingAddress || null
       },
       financials: {
-        subtotal: parsedAmount,
-        processingFee: 0.00,
-        tax: 0.00,
-        total: parsedAmount,
+        subtotalCents: amountCents,
+        processingFeeCents: 0,
+        taxCents: 0,
+        totalCents: amountCents,
         currency: normCurrency,
         formattedTotal
       },
       items: items && items.length > 0 ? items : [
-        { id: 'item_standard', name: 'Digital Service Checkout', quantity: 1, unitPrice: parsedAmount }
+        { id: 'item_standard', name: 'Digital Service Checkout', quantity: 1, unitPriceCents: amountCents }
       ]
     };
 
@@ -235,15 +237,15 @@ class PaymentService {
       last4: cardRecord.last4,
       maskedPan: cardRecord.maskedPan,
       cardholderName: cardRecord.cardholderName,
-      amount: parsedAmount,
+      amountCents,
       currency: normCurrency,
       status,
       declineReason,
       riskLevel: riskAnalysis.level,
       fraudRiskScore: riskAnalysis.score,
-      latencyMs: totalLatency,
+      latencyMs,
       idempotencyKey: idempotencyKey || null,
-      customerEmail: customerEmail || 'guest@visapayflow.network',
+      customerEmail: customerEmail || null,
       items: receipt.items,
       timestamp,
       networkRrn,
@@ -265,7 +267,7 @@ class PaymentService {
         idempotencyKey: idempotencyKey || null,
         isIdempotencyReplay: false,
         telemetry: {
-          latencyMs: totalLatency,
+          latencyMs,
           fraudRiskScore: riskAnalysis.score,
           riskLevel: riskAnalysis.level,
           networkRrn,
@@ -273,10 +275,10 @@ class PaymentService {
         },
         receipt,
         message: isSuccess
-          ? 'Payment authorized successfully by Visa network.'
+          ? 'Simulated payment authorized. No money moved.'
           : (status === 'FLAGGED_REVIEW'
-            ? 'Payment flagged for risk review.'
-            : 'Payment authorization declined by issuing bank.')
+            ? 'Simulated payment held for review.'
+            : 'Simulated decline. No bank was contacted.')
       }
     };
   }
