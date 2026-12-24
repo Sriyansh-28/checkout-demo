@@ -1,13 +1,12 @@
 /**
- * VisaPay Flow - Accessibility Controller & ARIA Live Announcer
- * Manages high-contrast mode, dyslexia-friendly spacing, reduced motion, font scaling, and modal focus traps.
+ * Checkout Demo - Display settings, screen reader announcements and the dialog's focus trap
  */
 
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.VisaA11y = factory();
+    root.PageSettings = factory();
   }
 }(typeof self !== 'undefined' ? self : this, function () {
 

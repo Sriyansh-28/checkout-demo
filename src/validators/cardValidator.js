@@ -1,6 +1,5 @@
 /**
- * VisaPay Flow - Card & Payment Validation Engine
- * Implements strict Luhn Mod-10 algorithm, expiry, CVV and name checks.
+ * Checkout Demo - Card number, brand, expiry, CVV and name checks
  */
 
 /**

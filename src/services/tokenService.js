@@ -1,5 +1,5 @@
 /**
- * VisaPay Flow - Card token service
+ * Checkout Demo - Card token service
  * Swaps a card for a random token. The card number and CVV are checked, then dropped.
  */
 
@@ -83,9 +83,9 @@ class TokenService {
       return { success: false, error: cvvCheck.error, field: 'cvv' };
     }
 
-    // 5. Generate secure token
+    // 5. Make a random token
     const randomHex = crypto.randomBytes(16).toString('hex');
-    const token = `tok_visa_${randomHex}`;
+    const token = `tok_demo_${randomHex}`;
     const fingerprint = this.generatePanFingerprint(sanitizedPan);
     const last4 = sanitizedPan.slice(-4);
     const maskedPan = maskCardNumber(sanitizedPan);

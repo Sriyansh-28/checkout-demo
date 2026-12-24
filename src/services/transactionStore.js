@@ -1,6 +1,5 @@
 /**
- * VisaPay Flow - Transaction Store & Query Service
- * Maintains an in-memory ledger with rich pre-seeded transaction logs, pagination, search, and metrics.
+ * Checkout Demo - Transactions, kept in memory until the server restarts
  */
 
 /**
@@ -19,14 +18,13 @@ class TransactionStore {
   }
 
   /**
-   * Pre-seed historical transactions for realistic dashboard and table experience.
+   * Made-up rows, so the table has something to show. Each one is marked isSample.
    */
   seedInitialTransactions() {
     const seedData = [
       {
         transactionId: 'txn_9a8b1c2d3e4f5001',
         authCode: 'AUTH-829104',
-        token: 'tok_visa_7f8a9b0c1d2e3f4a',
         brand: 'Visa',
         last4: '4242',
         maskedPan: '•••• •••• •••• 4242',
@@ -36,7 +34,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.04,
-        customerEmail: 'eleanor.vance@hillhouse.org',
         items: [{ id: 'prod_101', name: 'Cloud SaaS Annual Plan', quantity: 1, unitPriceCents: 14999 }],
         timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
         networkRrn: '982736192837',
@@ -45,7 +42,6 @@ class TransactionStore {
       {
         transactionId: 'txn_9a8b1c2d3e4f5002',
         authCode: 'AUTH-193847',
-        token: 'tok_visa_1b2c3d4e5f6a7b8c',
         brand: 'Visa',
         last4: '1881',
         maskedPan: '•••• •••• •••• 1881',
@@ -55,7 +51,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.08,
-        customerEmail: 'marcus.sterling@apex.de',
         items: [{ id: 'prod_102', name: 'Developer Tooling License', quantity: 1, unitPriceCents: 8950 }],
         timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
         networkRrn: '817263541290',
@@ -64,7 +59,6 @@ class TransactionStore {
       {
         transactionId: 'txn_9a8b1c2d3e4f5003',
         authCode: 'AUTH-458921',
-        token: 'tok_visa_9d8e7f6a5b4c3d2e',
         brand: 'Visa',
         last4: '0005',
         maskedPan: '•••• •••• •••• 0005',
@@ -74,7 +68,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.12,
-        customerEmail: 'aarav.patel@techcorp.in',
         items: [{ id: 'prod_103', name: 'Ergonomic Standing Desk Kit', quantity: 1, unitPriceCents: 349900 }],
         timestamp: new Date(Date.now() - 3600000 * 8).toISOString(),
         networkRrn: '761298341562',
@@ -83,7 +76,6 @@ class TransactionStore {
       {
         transactionId: 'txn_9a8b1c2d3e4f5004',
         authCode: 'AUTH-DECLINED',
-        token: 'tok_visa_4a5b6c7d8e9f0a1b',
         brand: 'Visa',
         last4: '0002',
         maskedPan: '•••• •••• •••• 0002',
@@ -94,7 +86,6 @@ class TransactionStore {
         declineReason: 'INSUFFICIENT_FUNDS_OR_EXCEEDED_LIMIT',
         riskLevel: 'MEDIUM',
         fraudRiskScore: 0.45,
-        customerEmail: 's.reid@designstudios.co.uk',
         items: [{ id: 'prod_104', name: 'Workstation Display 4K Ultra', quantity: 2, unitPriceCents: 125000 }],
         timestamp: new Date(Date.now() - 3600000 * 12).toISOString(),
         networkRrn: '654312987654',
@@ -103,7 +94,6 @@ class TransactionStore {
       {
         transactionId: 'txn_9a8b1c2d3e4f5005',
         authCode: 'AUTH-FLAGGED',
-        token: 'tok_visa_3c4d5e6f7a8b9c0d',
         brand: 'Visa',
         last4: '9998',
         maskedPan: '•••• •••• •••• 9998',
@@ -114,7 +104,6 @@ class TransactionStore {
         declineReason: 'HIGH_VELOCITY_ANOMALY_TRIGGERED',
         riskLevel: 'HIGH',
         fraudRiskScore: 0.88,
-        customerEmail: 'v.dragos@easternholdings.com',
         items: [{ id: 'prod_105', name: 'Enterprise Cluster Server Node', quantity: 1, unitPriceCents: 1250000 }],
         timestamp: new Date(Date.now() - 3600000 * 18).toISOString(),
         networkRrn: '543216789012',
@@ -123,7 +112,6 @@ class TransactionStore {
       {
         transactionId: 'txn_9a8b1c2d3e4f5006',
         authCode: 'AUTH-773190',
-        token: 'tok_visa_2a3b4c5d6e7f8a9b',
         brand: 'Visa',
         last4: '4111',
         maskedPan: '•••• •••• •••• 4111',
@@ -133,7 +121,6 @@ class TransactionStore {
         status: 'AUTHORIZED',
         riskLevel: 'LOW',
         fraudRiskScore: 0.02,
-        customerEmail: 'chloe.bennett@creative.net',
         items: [{ id: 'prod_106', name: 'Digital Typography Bundle', quantity: 1, unitPriceCents: 4500 }],
         timestamp: new Date(Date.now() - 3600000 * 24).toISOString(),
         networkRrn: '432109876543',
@@ -141,7 +128,7 @@ class TransactionStore {
       }
     ];
 
-    this.transactions.push(...seedData);
+    this.transactions.push(...seedData.map(row => ({ ...row, isSample: true })));
   }
 
   /**

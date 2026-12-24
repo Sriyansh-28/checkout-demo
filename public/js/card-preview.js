@@ -1,12 +1,12 @@
 /**
- * VisaPay Flow - Interactive 3D Virtual Visa Card Preview Controller
+ * Checkout Demo - The card picture that fills in as you type
  */
 
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.VisaCardPreview = factory();
+    root.CardPreview = factory();
   }
 }(typeof self !== 'undefined' ? self : this, function () {
 

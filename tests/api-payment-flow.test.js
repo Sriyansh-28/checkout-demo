@@ -1,5 +1,5 @@
 /**
- * VisaPay Flow - API Payment Flow & Authorization Integration Tests
+ * Checkout Demo - API Payment Flow & Authorization Integration Tests
  * Executes in-process tests against Express app without requiring external TCP network binding.
  */
 
@@ -59,7 +59,7 @@ describe('Backend Payment Service REST API', () => {
       const res = await request(app, { method: 'GET', path: '/api/v1/health' });
       assert.strictEqual(res.status, 200);
       assert.strictEqual(res.body.status, 'UP');
-      assert.strictEqual(res.body.service, 'VisaPay Flow Payment Service');
+      assert.strictEqual(res.body.service, 'Checkout Demo');
       assert.ok(res.body.uptimeSeconds >= 0);
     });
   });
@@ -76,7 +76,7 @@ describe('Backend Payment Service REST API', () => {
       const res = await request(app, { method: 'POST', path: '/api/v1/tokenize', body: payload });
       assert.strictEqual(res.status, 201);
       assert.strictEqual(res.body.success, true);
-      assert.match(res.body.token, /^tok_visa_[0-9a-f]{32}$/);
+      assert.match(res.body.token, /^tok_demo_[0-9a-f]{32}$/);
       assert.strictEqual(res.body.cardSummary.brand, 'Visa');
       assert.strictEqual(res.body.cardSummary.last4, '9017');
       assert.strictEqual(res.body.cardSummary.maskedPan, '•••• •••• •••• 9017');
@@ -172,7 +172,7 @@ describe('Backend Payment Service REST API', () => {
         method: 'POST',
         path: '/api/v1/authorize',
         body: {
-          token: 'tok_visa_nonexistent_12345',
+          token: 'tok_demo_nonexistent_12345',
           amountCents: 5000,
           currency: 'USD'
         }

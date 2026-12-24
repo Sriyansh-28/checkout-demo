@@ -1,12 +1,13 @@
 /**
- * VisaPay Flow - Client-Side Luhn Algorithm & Card Detection Module
+ * Checkout Demo - Card number, brand and expiry checks for the page
+ * The server makes the same checks again in src/validators/cardValidator.js.
  */
 
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.VisaLuhn = factory();
+    root.CardRules = factory();
   }
 }(typeof self !== 'undefined' ? self : this, function () {
 

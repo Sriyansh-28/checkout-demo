@@ -1,6 +1,6 @@
 /**
- * VisaPay Flow - Core Responsive Stylesheet
- * Fluid Typography, CSS Grid/Flexbox, Design Tokens, and Accessible Layouts (320px to 1440px+)
+ * Checkout Demo - Main stylesheet
+ * Colours, type and layout, from 320px wide screens up.
  */
 
 :root {
@@ -9,8 +9,6 @@
   --color-primary-hover: #004085;
   --color-primary-light: #e6f0fa;
   --color-on-primary: #ffffff;
-  --color-visa-gold: #f7b600;
-  --color-visa-blue: #1a1f71;
   --color-bg-app: #f4f7fb;
   --color-bg-surface: #ffffff;
   --color-bg-subtle: #f8fafc;
@@ -89,7 +87,7 @@ body {
   border: 0 !important;
 }
 
-/* Skip to Content Link (Section 508 / WCAG 2.4.1) */
+/* Skip link: off screen until the keyboard reaches it */
 .skip-link {
   position: absolute;
   top: -100px;
@@ -107,10 +105,9 @@ body {
 
 .skip-link:focus {
   top: 1rem;
-  outline: 3px solid var(--color-visa-gold);
 }
 
-/* Focus Visible Indicator (WCAG 2.4.7) */
+/* Focus outline for keyboard users, on every control */
 :focus-visible {
   outline: 3px solid var(--color-border-focus);
   outline-offset: 2px;
@@ -154,20 +151,12 @@ body {
   letter-spacing: 0.5px;
 }
 
-.visa-badge {
-  background-color: var(--color-visa-blue);
+.demo-badge {
+  background-color: #1e293b;
   color: #ffffff;
   padding: 0.2rem 0.6rem;
   border-radius: 4px;
-  font-style: italic;
-  font-weight: 900;
-  margin-right: 0.35rem;
-  box-shadow: 0 2px 4px rgba(26, 31, 113, 0.25);
-}
-
-.flow-badge {
-  color: var(--color-primary);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .portal-title {
@@ -263,6 +252,15 @@ body {
   margin: 1.5rem auto 3rem;
   padding: 0 1.25rem;
   flex: 1;
+}
+
+/* The "this is a demo" warning, at the top of every step */
+.demo-notice {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  background-color: var(--color-warning-bg);
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-md);
 }
 
 /* Multi-Step Progress Nav */
@@ -781,7 +779,7 @@ body {
   font-size: 1.4rem;
 }
 
-.total-guarantee {
+.total-note {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   margin-top: 0.4rem;
@@ -1044,19 +1042,6 @@ body {
   font-weight: 800;
 }
 
-.summary-security-badge {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 1.25rem;
-  padding: 0.65rem 0.85rem;
-  background-color: var(--color-bg-subtle);
-  border-radius: var(--radius-sm);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-text-muted);
-}
-
 /* ==========================================================================
    Transactions Section & Ledger
    ========================================================================== */
@@ -1283,13 +1268,6 @@ body {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
   line-height: 1.4;
-}
-
-.footer-a11y-badge {
-  margin-top: 0.25rem;
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
 }
 
 .footer-links a {

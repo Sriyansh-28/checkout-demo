@@ -1,5 +1,5 @@
 /**
- * VisaPay Flow - Luhn Algorithm & Validation Test Suite
+ * Checkout Demo - Luhn Algorithm & Validation Test Suite
  */
 
 const { describe, it } = require('node:test');
@@ -17,7 +17,7 @@ const { isSupportedCurrency, formatCents } = require('../src/money');
 const browserCard = require('../public/js/luhn');
 
 describe('Luhn Mod-10 Checksum Algorithm Verification', () => {
-  it('should validate authentic Visa test card numbers', () => {
+  it('should accept well-known test card numbers', () => {
     assert.strictEqual(validateLuhn('4000123456789017'), true);
     assert.strictEqual(validateLuhn('4242 4242 4242 4242'), true);
     assert.strictEqual(validateLuhn('4111-1111-1111-1111'), true);

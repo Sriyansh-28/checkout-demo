@@ -148,7 +148,7 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
 
   it('shows a decline when the test CVV is 000', () => withPage({}, async page => {
     await fillCustomer(page);
-    await useDemoCard(page, /Decline/);
+    await useDemoCard(page, /Declined/);
     await page.click('#btn-submit-authorization');
     await page.waitForFunction(() => !document.getElementById('btn-submit-authorization').disabled);
     assert.match(page.dialogs.join(), /declined/i);

@@ -1,13 +1,12 @@
 /**
- * VisaPay Flow - REST API Client Module
- * Communicates with backend endpoints for tokenization, authorization, and ledger transactions.
+ * Checkout Demo - Calls to this demo's own API
  */
 
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
     module.exports = factory();
   } else {
-    root.VisaPaymentAPI = factory();
+    root.PaymentApi = factory();
   }
 }(typeof self !== 'undefined' ? self : this, function () {
 
@@ -38,7 +37,7 @@
       return {
         ok: false,
         status: 0,
-        data: { error: 'Network communication failure. Please verify server connectivity.' }
+        data: { error: 'Could not reach the server. Please try again.' }
       };
     }
   }

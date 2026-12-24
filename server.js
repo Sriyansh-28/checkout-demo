@@ -1,6 +1,6 @@
 /**
- * VisaPay Flow - Production Backend Payment Service & Static Host
- * Express.js REST API providing tokenization, authorization, fraud checks, and transaction logs.
+ * Checkout Demo - Express server for the page and its simulated payment API
+ * No real payments: everything is made up and kept in memory until the server restarts.
  */
 
 const express = require('express');
@@ -57,7 +57,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({
     status: 'UP',
-    service: 'VisaPay Flow Payment Service',
+    service: 'Checkout Demo',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime())
@@ -67,7 +67,7 @@ app.get('/api/v1/health', (req, res) => {
 /**
  * Card Tokenization Endpoint
  * POST /api/v1/tokenize
- * Converts raw PAN, expiry, and CVV into a secure single-use or customer token.
+ * Checks a card and swaps it for a random token. A token works for 15 minutes, more than once.
  */
 app.post('/api/v1/tokenize', (req, res) => {
   try {
@@ -85,7 +85,7 @@ app.post('/api/v1/tokenize', (req, res) => {
       success: true,
       token: result.token,
       cardSummary: result.cardSummary,
-      message: 'Card successfully tokenized with Visa secure token engine.'
+      message: 'Card checked and swapped for a token.'
     });
   } catch (err) {
     console.error('Tokenize error:', err);
@@ -182,9 +182,9 @@ app.use((err, req, res, _next) => {
 if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`=======================================================`);
-    console.log(`VisaPay Flow Server listening on http://localhost:${PORT}`);
+    console.log(`Checkout Demo is running on http://localhost:${PORT}`);
     console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
-    console.log(`Ready for cross-platform accessible digital checkout`);
+    console.log(`This is a demo. Never enter a real card.`);
     console.log(`=======================================================`);
   });
 }

@@ -1,6 +1,6 @@
 /**
- * VisaPay Flow - Payment Authorization & Fraud Engine Service
- * Handles authorization requests, idempotency enforcement, fraud risk assessment, and receipt generation.
+ * Checkout Demo - Simulated payment authorization
+ * Checks the request, applies a few made-up risk rules and writes a receipt. No bank is contacted.
  */
 
 const crypto = require('crypto');
@@ -195,10 +195,10 @@ class PaymentService {
     const receipt = {
       receiptNumber: `REC-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
       merchant: {
-        name: 'VisaPay Flow Digital Network',
-        merchantId: 'MID-VISAPAY-8820',
-        terminalId: 'TID-ONLINE-01',
-        supportEmail: 'support@visapayflow.network'
+        name: 'Checkout Demo',
+        merchantId: 'MID-DEMO',
+        terminalId: 'TID-DEMO-01',
+        supportEmail: 'support@example.com'
       },
       paymentDetails: {
         transactionId,
@@ -212,14 +212,8 @@ class PaymentService {
         networkRrn
       },
       billing: {
-        customerEmail: customerEmail || 'guest.checkout@visapayflow.network',
-        address: billingAddress || {
-          street: '123 Market Street',
-          city: 'San Francisco',
-          state: 'CA',
-          postalCode: '94105',
-          country: 'US'
-        }
+        customerEmail: customerEmail || null,
+        address: billingAddress || null
       },
       financials: {
         subtotalCents: amountCents,
@@ -251,7 +245,7 @@ class PaymentService {
       fraudRiskScore: riskAnalysis.score,
       latencyMs,
       idempotencyKey: idempotencyKey || null,
-      customerEmail: customerEmail || 'guest@visapayflow.network',
+      customerEmail: customerEmail || null,
       items: receipt.items,
       timestamp,
       networkRrn,
@@ -281,10 +275,10 @@ class PaymentService {
         },
         receipt,
         message: isSuccess
-          ? 'Payment authorized successfully by Visa network.'
+          ? 'Simulated payment authorized. No money moved.'
           : (status === 'FLAGGED_REVIEW'
-            ? 'Payment flagged for risk review.'
-            : 'Payment authorization declined by issuing bank.')
+            ? 'Simulated payment held for review.'
+            : 'Simulated decline. No bank was contacted.')
       }
     };
   }
