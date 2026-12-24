@@ -70,9 +70,9 @@
 
           <!-- Font Scaling Controls -->
           <div class="font-scaler-group" role="group" aria-label="Font Size Controls">
-            <button type="button" id="btn-font-decrease" class="a11y-btn font-btn" aria-label="Decrease Font Size (100%)">A-</button>
+            <button type="button" id="btn-font-decrease" class="a11y-btn font-btn" aria-label="A- Smaller text">A-</button>
             <span id="font-scale-indicator" class="font-indicator" aria-live="polite">100%</span>
-            <button type="button" id="btn-font-increase" class="a11y-btn font-btn" aria-label="Increase Font Size (Up to 130%)">A+</button>
+            <button type="button" id="btn-font-increase" class="a11y-btn font-btn" aria-label="A+ Larger text">A+</button>
           </div>
         </div>
       </aside>
@@ -337,10 +337,7 @@
 
               <!-- Security Code (CVV / CVC) -->
               <div class="form-group">
-                <div class="label-row">
-                  <label for="card-cvv" class="form-label">Security Code (CVV) <span class="required" aria-hidden="true">*</span></label>
-                  <span class="cvv-tooltip" tabindex="0" role="button" aria-label="CVV help: 3-digit security code on the signature panel on the back of your card.">?</span>
-                </div>
+                <label for="card-cvv" class="form-label">Security Code (CVV) <span class="required" aria-hidden="true">*</span></label>
                 <input type="password" 
                        id="card-cvv" 
                        name="cardCvv" 
@@ -605,8 +602,8 @@
 
           <div class="card-hint-row">
             <span class="card-hint" id="card-flip-hint">Card automatically rotates to CVV when focusing security code.</span>
-            <button type="button" id="btn-manual-flip" class="btn-flip-toggle" aria-label="Manually flip virtual card to see reverse side">
-              <span>↻ Flip Card</span>
+            <button type="button" id="btn-manual-flip" class="btn-flip-toggle">
+              <span aria-hidden="true">↻</span> Flip Card
             </button>
           </div>
         </section>

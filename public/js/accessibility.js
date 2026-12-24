@@ -62,8 +62,7 @@
       btn.addEventListener('click', () => {
         const isHighContrast = document.body.classList.toggle('high-contrast');
         btn.setAttribute('aria-pressed', String(isHighContrast));
-        const status = isHighContrast ? 'enabled. Contrast ratio exceeds 7 to 1.' : 'disabled.';
-        this.announcePolite(`High-contrast mode ${status}`);
+        this.announcePolite(`High contrast ${isHighContrast ? 'on' : 'off'}.`);
       });
     }
 
@@ -74,8 +73,7 @@
       btn.addEventListener('click', () => {
         const isDyslexia = document.body.classList.toggle('dyslexia-mode');
         btn.setAttribute('aria-pressed', String(isDyslexia));
-        const status = isDyslexia ? 'enabled with enhanced letter and word spacing.' : 'disabled.';
-        this.announcePolite(`Dyslexia friendly typography ${status}`);
+        this.announcePolite(`Wide spacing ${isDyslexia ? 'on' : 'off'}.`);
       });
     }
 
@@ -84,10 +82,9 @@
       if (!btn) return;
 
       btn.addEventListener('click', () => {
-        const isReduced = document.body.classList.toggle('reduced-motion');
+        const isReduced = document.documentElement.classList.toggle('reduced-motion');
         btn.setAttribute('aria-pressed', String(isReduced));
-        const status = isReduced ? 'enabled. 3D card flips and transitions paused.' : 'disabled.';
-        this.announcePolite(`Reduced motion ${status}`);
+        this.announcePolite(`Animations ${isReduced ? 'off' : 'on'}.`);
       });
     }
 
@@ -97,13 +94,14 @@
       const indicator = document.getElementById('font-scale-indicator');
 
       const applyScale = () => {
-        document.body.classList.remove('font-scale-115', 'font-scale-130');
+        const root = document.documentElement;
+        root.classList.remove('font-scale-115', 'font-scale-130');
         const scale = this.fontScaleSteps[this.currentFontScaleIndex];
 
         if (scale === 115) {
-          document.body.classList.add('font-scale-115');
+          root.classList.add('font-scale-115');
         } else if (scale === 130) {
-          document.body.classList.add('font-scale-130');
+          root.classList.add('font-scale-130');
         }
 
         if (indicator) {
@@ -112,8 +110,6 @@
 
         if (btnDec) btnDec.disabled = this.currentFontScaleIndex === 0;
         if (btnInc) btnInc.disabled = this.currentFontScaleIndex === this.fontScaleSteps.length - 1;
-
-        this.announcePolite(`Font scale set to ${scale} percent.`);
       };
 
       if (btnDec) {
@@ -140,7 +136,7 @@
     detectSystemPreferences() {
       // Respect user OS preference for reduced motion automatically
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.body.classList.add('reduced-motion');
+        document.documentElement.classList.add('reduced-motion');
         const motionBtn = document.getElementById('btn-toggle-motion');
         if (motionBtn) motionBtn.setAttribute('aria-pressed', 'true');
       }

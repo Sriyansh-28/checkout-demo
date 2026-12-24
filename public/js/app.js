@@ -121,16 +121,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const revChargeTotal = document.getElementById('rev-charge-total');
     if (revChargeTotal) revChargeTotal.textContent = converted.formattedWithCode;
-
-    if (window.VisaA11y) {
-      window.VisaA11y.announcePolite(`Currency switched to ${state.currentCurrency}. Total updated to ${converted.formattedWithCode}.`);
-    }
   }
 
   if (currencySelect) {
     currencySelect.addEventListener('change', (e) => {
       state.currentCurrency = e.target.value;
       updateCurrencyUI();
+      if (window.VisaA11y) {
+        window.VisaA11y.announcePolite(`Currency switched to ${state.currentCurrency}. Total updated to ${getCartTotal().formattedWithCode}.`);
+      }
     });
   }
 
@@ -190,6 +189,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  /** Mark a field as wrong (with a message) or right, on screen and for screen readers. */
+  function setFieldState(input, error) {
+    input.classList.toggle('is-invalid', Boolean(error));
+    input.classList.toggle('is-valid', !error);
+    input.setAttribute('aria-invalid', String(Boolean(error)));
+    document.getElementById(`${input.id}-error`).textContent = error || '';
+  }
+
+  /** Remove the marks while a field is empty or half typed. */
+  function clearFieldState(input) {
+    input.classList.remove('is-invalid', 'is-valid');
+    input.removeAttribute('aria-invalid');
+    document.getElementById(`${input.id}-error`).textContent = '';
+  }
+
   /* ==========================================================================
      Step 1 Validation & Submission
      ========================================================================== */
@@ -207,21 +221,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
 
     fields.forEach(field => {
-      const input = document.getElementById(field.id);
-      const errorSpan = document.getElementById(`${field.id}-error`);
-      if (!input || !errorSpan) return;
-
-      if (!field.check(input.value)) {
-        isValid = false;
-        input.classList.add('is-invalid');
-        input.setAttribute('aria-invalid', 'true');
-        errorSpan.textContent = field.err;
-      } else {
-        input.classList.remove('is-invalid');
-        input.classList.add('is-valid');
-        input.setAttribute('aria-invalid', 'false');
-        errorSpan.textContent = '';
-      }
+      const isRight = field.check(document.getElementById(field.id).value);
+      if (!isRight) isValid = false;
+      setFieldState(document.getElementById(field.id), isRight ? '' : field.err);
     });
 
     if (!isValid && window.VisaA11y) {
@@ -266,8 +268,7 @@ document.addEventListener('DOMContentLoaded', () => {
     inputCardName.addEventListener('input', (e) => {
       const val = e.target.value;
       if (window.VisaCardPreview) window.VisaCardPreview.updateName(val);
-      document.getElementById('cardholder-name-error').textContent = '';
-      inputCardName.classList.remove('is-invalid');
+      clearFieldState(inputCardName);
     });
   }
 
@@ -290,39 +291,29 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // Luhn Check if 13-19 digits
-      const errorSpan = document.getElementById('card-number-error');
       if (clean.length >= 13) {
         const isLuhnValid = window.VisaLuhn.validateLuhn(clean);
+        setFieldState(inputCardNum, isLuhnValid ? '' : 'Card number checksum is invalid.');
         if (isLuhnValid) {
-          inputCardNum.classList.remove('is-invalid');
-          inputCardNum.classList.add('is-valid');
-          inputCardNum.setAttribute('aria-invalid', 'false');
           if (luhnIndicator) luhnIndicator.textContent = '✓';
           if (cardLuhnStatus) {
             cardLuhnStatus.textContent = 'Luhn Check: Valid';
             cardLuhnStatus.className = 'luhn-badge valid';
           }
-          if (errorSpan) errorSpan.textContent = '';
         } else {
-          inputCardNum.classList.add('is-invalid');
-          inputCardNum.classList.remove('is-valid');
-          inputCardNum.setAttribute('aria-invalid', 'true');
           if (luhnIndicator) luhnIndicator.textContent = '✗';
           if (cardLuhnStatus) {
             cardLuhnStatus.textContent = 'Luhn Check: Invalid Checksum';
             cardLuhnStatus.className = 'luhn-badge invalid';
           }
-          if (errorSpan) errorSpan.textContent = 'Card number checksum is invalid.';
         }
       } else {
-        inputCardNum.classList.remove('is-valid', 'is-invalid');
-        inputCardNum.removeAttribute('aria-invalid');
+        clearFieldState(inputCardNum);
         if (luhnIndicator) luhnIndicator.textContent = '';
         if (cardLuhnStatus) {
           cardLuhnStatus.textContent = clean.length > 0 ? `Digits: ${clean.length}/16` : '';
           cardLuhnStatus.className = 'luhn-badge';
         }
-        if (errorSpan) errorSpan.textContent = '';
       }
     });
 
@@ -343,20 +334,17 @@ document.addEventListener('DOMContentLoaded', () => {
       e.target.value = formatted;
       if (window.VisaCardPreview) window.VisaCardPreview.updateExpiry(formatted);
 
-      const errorSpan = document.getElementById('card-expiry-error');
       if (formatted.length === 5) {
-        if (!window.VisaLuhn.validateExpiry(formatted)) {
-          inputCardExp.classList.add('is-invalid');
-          inputCardExp.setAttribute('aria-invalid', 'true');
-          if (errorSpan) errorSpan.textContent = 'Card has expired or month is invalid.';
-        } else {
-          inputCardExp.classList.remove('is-invalid');
-          inputCardExp.classList.add('is-valid');
-          inputCardExp.setAttribute('aria-invalid', 'false');
-          if (errorSpan) errorSpan.textContent = '';
-        }
+        setFieldState(inputCardExp, window.VisaLuhn.validateExpiry(formatted) ? '' : 'Card has expired or month is invalid.');
+      } else {
+        clearFieldState(inputCardExp);
       }
     });
+  }
+
+  /** American Express uses 4 digits, everything else 3. The server applies the same rule. */
+  function cvvLength() {
+    return window.VisaLuhn.detectCardBrand(inputCardNum.value).cvvLength;
   }
 
   // 4. CVV Masking & Preview Sync
@@ -366,12 +354,10 @@ document.addEventListener('DOMContentLoaded', () => {
       e.target.value = clean;
       if (window.VisaCardPreview) window.VisaCardPreview.updateCvv(clean);
 
-      const errorSpan = document.getElementById('card-cvv-error');
-      if (clean.length >= 3) {
-        inputCardCvv.classList.remove('is-invalid');
-        inputCardCvv.classList.add('is-valid');
-        inputCardCvv.setAttribute('aria-invalid', 'false');
-        if (errorSpan) errorSpan.textContent = '';
+      if (clean.length === cvvLength()) {
+        setFieldState(inputCardCvv, '');
+      } else {
+        clearFieldState(inputCardCvv);
       }
     });
   }
@@ -410,36 +396,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Step 2 Form Submission
   function validateStep2() {
-    let isValid = true;
-
-    // Cardholder Name
-    if (!inputCardName.value.trim() || inputCardName.value.trim().length < 2) {
-      isValid = false;
-      inputCardName.classList.add('is-invalid');
-      document.getElementById('cardholder-name-error').textContent = 'Please enter cardholder full name.';
-    }
-
-    // Card Number Luhn Check
-    const cleanPan = window.VisaLuhn.sanitizeCardNumber(inputCardNum.value);
-    if (!window.VisaLuhn.validateLuhn(cleanPan)) {
-      isValid = false;
-      inputCardNum.classList.add('is-invalid');
-      document.getElementById('card-number-error').textContent = 'Please enter a valid card number passing Luhn checksum.';
-    }
-
-    // Expiry Check
-    if (!window.VisaLuhn.validateExpiry(inputCardExp.value)) {
-      isValid = false;
-      inputCardExp.classList.add('is-invalid');
-      document.getElementById('card-expiry-error').textContent = 'Please enter a valid expiration date (MM/YY).';
-    }
-
-    // CVV Check
-    if (!inputCardCvv.value.trim() || inputCardCvv.value.trim().length < 3) {
-      isValid = false;
-      inputCardCvv.classList.add('is-invalid');
-      document.getElementById('card-cvv-error').textContent = 'Please enter a 3 or 4 digit security code.';
-    }
+    const checks = [
+      [inputCardName, inputCardName.value.trim().length >= 2, 'Please enter the cardholder name.'],
+      [inputCardNum, window.VisaLuhn.validateLuhn(inputCardNum.value), 'Please enter a valid card number.'],
+      [inputCardExp, window.VisaLuhn.validateExpiry(inputCardExp.value), 'Please enter a valid expiration date (MM/YY).'],
+      [inputCardCvv, inputCardCvv.value.length === cvvLength(), `Please enter the ${cvvLength()}-digit security code.`]
+    ];
+    checks.forEach(([input, isRight, message]) => setFieldState(input, isRight ? '' : message));
+    const isValid = checks.every(([, isRight]) => isRight);
 
     if (!isValid && window.VisaA11y) {
       window.VisaA11y.announceAssertive('Please fix the highlighted card payment errors.');
@@ -460,7 +424,10 @@ document.addEventListener('DOMContentLoaded', () => {
         expiry: inputCardExp.value.trim(),
         cvv: inputCardCvv.value.trim(),
         brand: window.VisaLuhn.detectCardBrand(cleanPan).brand,
-        last4: cleanPan.slice(-4)
+        last4: cleanPan.slice(-4),
+        token: null,
+        // One key for this checkout, so clicking Authorize again can't pay twice.
+        idempotencyKey: `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
       };
 
       // Populate Step 3 Review Screen
@@ -496,6 +463,17 @@ document.addEventListener('DOMContentLoaded', () => {
      Step 3: Authorization Submission & Tokenization Pipeline
      ========================================================================== */
 
+  /** The server has swapped the card for a token, so drop the number and CVV from the page. */
+  function forgetCard() {
+    state.payment.cardNumber = '';
+    state.payment.cvv = '';
+    [inputCardNum, inputCardCvv].forEach(input => {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    });
+    if (window.VisaCardPreview) window.VisaCardPreview.updateNumber(`•••• •••• •••• ${state.payment.last4}`);
+  }
+
   if (btnSubmitAuth) {
     btnSubmitAuth.addEventListener('click', async () => {
       // Set button loading state
@@ -508,28 +486,30 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       try {
-        // Step A: Tokenize Card Data
-        const tokenRes = await window.VisaPaymentAPI.tokenizeCard({
-          cardNumber: state.payment.cardNumber,
-          cardholderName: state.payment.cardholderName,
-          expiry: state.payment.expiry,
-          cvv: state.payment.cvv
-        });
+        // Step A: Swap the card for a token. A retry after a lost reply already has one.
+        if (!state.payment.token) {
+          const tokenRes = await window.VisaPaymentAPI.tokenizeCard({
+            cardNumber: state.payment.cardNumber,
+            cardholderName: state.payment.cardholderName,
+            expiry: state.payment.expiry,
+            cvv: state.payment.cvv
+          });
 
-        if (!tokenRes.ok || !tokenRes.data.success) {
-          throw new Error(tokenRes.data.error || 'Card tokenization failed.');
+          if (!tokenRes.ok || !tokenRes.data.success) {
+            throw new Error(tokenRes.data.error || 'Card tokenization failed.');
+          }
+
+          state.payment.token = tokenRes.data.token;
+          forgetCard();
         }
 
-        const token = tokenRes.data.token;
+        // Step B: Authorize the payment with this checkout's idempotency key
         const { amountCents } = getCartTotal();
-
-        // Step B: Authorize Payment with Idempotency Key
-        const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
         const authRes = await window.VisaPaymentAPI.authorizePayment({
-          token,
+          token: state.payment.token,
           amountCents,
           currency: state.currentCurrency,
-          idempotencyKey,
+          idempotencyKey: state.payment.idempotencyKey,
           customerEmail: state.customer.email,
           billingAddress: {
             street: state.customer.street,

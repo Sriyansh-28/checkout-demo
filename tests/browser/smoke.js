@@ -15,6 +15,9 @@ const axeSource = require('axe-core').source;
 
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
+// Generous, because a laptop that is short of memory can be slow. A passing check never waits this long.
+const TIMEOUT = 20000;
+
 let server;
 let browser;
 let baseUrl;
@@ -51,7 +54,8 @@ async function startBrowser() {
   const problems = [];
   for (const channel of channels) {
     try {
-      return await chromium.launch({ channel, headless: true });
+      // Without a GPU process Chrome closes in about 3 seconds instead of 15 on the author's laptop.
+      return await chromium.launch({ channel, headless: true, args: ['--disable-gpu'] });
     } catch (err) {
       problems.push(`${channel}: ${err.message.split('\n')[0]}`);
     }
@@ -63,6 +67,7 @@ async function startBrowser() {
 async function withPage(options, run) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
   const page = await context.newPage();
+  page.setDefaultTimeout(TIMEOUT);
   const pageErrors = [];
   page.on('pageerror', err => pageErrors.push(err.message));
   page.dialogs = [];
@@ -99,7 +104,12 @@ async function useDemoCard(page, label = /^\s*Valid/) {
 
 async function pay(page) {
   await page.click('#btn-submit-authorization');
-  await page.waitForSelector('#step-4-container.active', { timeout: 5000 });
+  await page.waitForSelector('#step-4-container.active');
+}
+
+async function openReceiptDialog(page) {
+  await page.locator('.btn-view-receipt').first().click();
+  await page.waitForSelector('#receipt-modal:not([hidden])');
 }
 
 /** Visit the four steps in order and call check(stepName) on each one. */
@@ -172,7 +182,8 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
     assert.equal(await count(), 1);
   }));
 
-  it('makes all text bigger with the text size buttons', () => withPage({}, async page => {
+  // No motion here, or the buttons would still be growing when they are measured.
+  it('makes all text bigger with the text size buttons', () => withPage({ reducedMotion: 'reduce' }, async page => {
     const sizes = () => page.evaluate(() => ['.portal-title', '.step-title', '.form-label', '#customer-name', '#btn-to-step-2', '.form-help', '.tx-table td', '.summary-heading']
       .map(s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)));
     const at100 = await sizes();
@@ -184,15 +195,20 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
     }
   }));
 
-  for (const [clicks, scale] of [[0, 100], [1, 115], [2, 130]]) {
-    it(`never scrolls sideways on a 320px wide screen with ${scale}% text`, () => withPage({ viewport: { width: 320, height: 700 } }, async page => {
-      for (let i = 0; i < clicks; i++) await page.click('#btn-font-increase');
-      await onEveryStep(page, async step => {
+  it('never scrolls sideways on a 320px wide screen, on any step, at 100%, 115% or 130% text', () => withPage({ viewport: { width: 320, height: 700 } }, async page => {
+    const tooWide = [];
+    await onEveryStep(page, async step => {
+      for (const size of ['100%', '115%', '130%']) {
+        assert.equal(await page.textContent('#font-scale-indicator'), size);
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
-        assert.ok(width <= 320, `${step} is ${width}px wide`);
-      });
-    }));
-  }
+        if (width > 320) tooWide.push(`${step} at ${size} is ${width}px wide`);
+        if (size !== '130%') await page.click('#btn-font-increase');
+      }
+      await page.click('#btn-font-decrease');
+      await page.click('#btn-font-decrease');
+    });
+    assert.deepEqual(tooWide, []);
+  }));
 
   it('reaches the skip link first, and the link moves focus to the checkout', () => withPage({}, async page => {
     await page.keyboard.press('Tab');
@@ -235,11 +251,56 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
     assert.equal(stillInvalid, 0, 'fields stay marked as wrong after they are corrected');
   }));
 
+  it('fits everything on the card picture, on a phone with 130% text and on a desktop', async () => {
+    for (const [viewport, clicks] of [[{ width: 320, height: 700 }, 2], [{ width: 1280, height: 900 }, 0]]) {
+      await withPage({ viewport, reducedMotion: 'reduce' }, async page => {
+        for (let i = 0; i < clicks; i++) await page.click('#btn-font-increase');
+        await fillCustomer(page);
+        await page.locator('.test-cards-panel .btn-chip').first().click();
+        const outside = await page.evaluate(() => {
+          const card = document.querySelector('.card-front').getBoundingClientRect();
+          return [...document.querySelectorAll('.card-front .pan-group, .card-front .card-micro-label, #card-display-name, #card-display-expiry')].filter(e => {
+            const box = e.getBoundingClientRect();
+            return box.left < card.left || box.right > card.right || box.top < card.top || box.bottom > card.bottom;
+          }).map(e => e.textContent);
+        });
+        assert.deepEqual(outside, [], `cut off at ${viewport.width}px`);
+        const gaps = await page.evaluate(() => {
+          const boxes = [...document.querySelectorAll('.card-front .pan-group')].map(e => e.getBoundingClientRect());
+          return boxes.slice(1).map((box, i) => box.left - boxes[i].right);
+        });
+        assert.ok(gaps.every(gap => gap > 2), `number groups run together at ${viewport.width}px: ${gaps}`);
+      });
+    }
+  });
+
+  it('groups an American Express number 4-6-5 on the card picture', () => withPage({}, async page => {
+    await fillCustomer(page);
+    const shown = () => page.evaluate(() => [...document.querySelectorAll('.pan-group')].map(e => e.textContent).join(' '));
+    await page.fill('#card-number', '3782822');
+    assert.equal(await shown(), '3782 822••• •••••');
+    await page.fill('#card-number', '378282246310005');
+    assert.equal(await shown(), '3782 822463 10005');
+  }));
+
+  it('asks for a 4-digit CVV for American Express before anything is sent', () => withPage({}, async page => {
+    await fillCustomer(page);
+    await page.fill('#card-number', '378282246310005');
+    await page.fill('#card-expiry', '12/28');
+    await page.fill('#card-cvv', '123');
+    await page.click('#btn-to-step-3');
+    assert.equal(await page.getAttribute('#card-cvv', 'aria-invalid'), 'true');
+    await page.fill('#card-cvv', '1234');
+    await page.click('#btn-to-step-3');
+    assert.equal(await page.isVisible('#step-3-container'), true);
+  }));
+
   it('keeps focus inside the receipt dialog, closes on Escape and returns focus', () => withPage({}, async page => {
     const opener = page.locator('.btn-view-receipt').first();
     await opener.focus();
     await page.keyboard.press('Enter');
     await page.waitForSelector('#receipt-modal:not([hidden])');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'btn-close-modal');
     for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
       await page.keyboard.press(key);
       assert.equal(await page.evaluate(() => document.getElementById('receipt-modal').contains(document.activeElement)), true);
@@ -271,15 +332,30 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
     (await spacing()).forEach((value, i) => assert.ok(value > normal[i], `spacing ${i} went from ${normal[i]} to ${value}`));
   }));
 
-  for (const highContrast of [false, true]) {
-    it(`has no WCAG 2.0/2.1 A or AA problems that axe-core can detect, ${highContrast ? 'high contrast' : 'normal'} mode`, () => withPage({ reducedMotion: 'reduce' }, async page => {
-      if (highContrast) await page.click('#btn-toggle-contrast');
+  it('turns high contrast on by itself when the system asks for more contrast', () => withPage({ contrast: 'more' }, async page => {
+    assert.equal(await page.getAttribute('#btn-toggle-contrast', 'aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(0, 0, 0)');
+  }));
+
+  // axe-core reads the live page. High contrast mode must also reach 7:1, the stricter AAA contrast rule.
+  for (const [mode, rules] of [['normal', []], ['high contrast', ['color-contrast-enhanced']]]) {
+    it(`has no WCAG 2.0/2.1 A or AA problem that axe-core can detect${rules.length ? ', and no text below 7:1' : ''}, in ${mode} mode`, () => withPage({ reducedMotion: 'reduce' }, async page => {
+      if (mode === 'high contrast') await page.click('#btn-toggle-contrast');
       await page.evaluate(axeSource);
       const found = [];
-      await onEveryStep(page, async step => {
-        const { violations } = await page.evaluate(tags => window.axe.run(document, { runOnly: tags }), AXE_TAGS);
-        for (const v of violations) for (const node of v.nodes) found.push(`${step}: ${v.id} on ${node.target.join(' ')} ${node.any[0]?.data?.contrastRatio ?? ''}`);
-      });
+      const check = async where => {
+        const { violations, passes } = await page.evaluate(async ([tags, extra]) => {
+          const ids = window.axe.getRules(tags).map(r => r.ruleId).concat(extra);
+          return window.axe.run(document, { runOnly: { type: 'rule', values: [...new Set(ids)] } });
+        }, [AXE_TAGS, rules]);
+        for (const id of ['color-contrast', ...rules]) assert.ok(passes.some(p => p.id === id), `${id} did not run on ${where}`);
+        for (const v of violations) for (const node of v.nodes) found.push(`${where}: ${v.id} on ${node.target.join(' ')} ${node.any[0]?.data?.contrastRatio ?? ''}`);
+      };
+      await page.click('#btn-to-step-2');
+      await check('step 1 with errors');
+      await onEveryStep(page, check);
+      await openReceiptDialog(page);
+      await check('receipt dialog');
       assert.deepEqual(found, []);
     }));
   }
@@ -300,5 +376,10 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
     for (const hidden of ['.app-header', '.transactions-section', '.order-summary-card', '.app-footer']) {
       assert.equal(await page.isVisible(hidden), false, `${hidden} is printed`);
     }
+    await page.emulateMedia({ media: 'screen' });
+    await openReceiptDialog(page);
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.isVisible('#modal-receipt-content'), true);
+    assert.equal(await page.isVisible('main'), false, 'the page behind the dialog is printed');
   }));
 });
