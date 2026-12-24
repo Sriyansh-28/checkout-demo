@@ -195,13 +195,32 @@ describe('Checkout page in a real browser', { concurrency: 3 }, () => {
     }
   }));
 
-  it('never scrolls sideways on a 320px wide screen, on any step, at 100%, 115% or 130% text', () => withPage({ viewport: { width: 320, height: 700 } }, async page => {
+  // Letters are wider in some systems' fonts, so check with a wide one as well as the page's own.
+  for (const font of ['the system font', 'a wide font']) it(`never scrolls sideways on a 320px wide screen, on any step, at 100%, 115% or 130% text, in ${font}`, () => withPage({ viewport: { width: 320, height: 700 } }, async page => {
+    if (font === 'a wide font') await page.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' });
+    // Rupees give the longest price.
+    await page.evaluate(() => {
+      const select = document.getElementById('currency-select');
+      select.value = 'INR';
+      select.dispatchEvent(new Event('change'));
+    });
     const tooWide = [];
     await onEveryStep(page, async step => {
       for (const size of ['100%', '115%', '130%']) {
         assert.equal(await page.textContent('#font-scale-indicator'), size);
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         if (width > 320) tooWide.push(`${step} at ${size} is ${width}px wide`);
+        // A word that is split over two lines has more than one box.
+        const split = await page.evaluate(() => [...document.querySelectorAll('.receipt-table th, .receipt-table td, #rev-charge-total')].flatMap(cell => {
+          const text = cell.firstChild;
+          return [...text.textContent.matchAll(/\S+/g)].filter(word => {
+            const range = document.createRange();
+            range.setStart(text, word.index);
+            range.setEnd(text, word.index + word[0].length);
+            return range.getClientRects().length > 1;
+          }).map(word => word[0]);
+        }));
+        for (const word of split) tooWide.push(`${step} at ${size} splits "${word}"`);
         if (size !== '130%') await page.click('#btn-font-increase');
       }
       await page.click('#btn-font-decrease');

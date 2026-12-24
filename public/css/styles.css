@@ -768,6 +768,8 @@ body {
 
 .total-row {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   justify-content: space-between;
   align-items: center;
   font-size: 1.15rem;
@@ -1086,7 +1088,7 @@ body {
   font-size: 0.875rem;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  min-width: 220px;
+  min-width: min(220px, 100%);
   max-width: 100%;
   color: var(--color-text-main);
   background-color: var(--color-bg-surface);
@@ -1161,6 +1163,7 @@ body {
 
 .pagination-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -1308,14 +1311,34 @@ body {
     padding: 0 0.75rem;
   }
 
-  .step-container,
-  .digital-receipt-card {
+  .step-container {
     padding: 1rem;
+  }
+
+  /* A box inside a box wastes width that the receipt needs. */
+  .digital-receipt-card {
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .receipt-table {
+    font-size: 0.8125rem;
+  }
+
+  .receipt-total-row th,
+  .receipt-total-row td {
+    font-size: inherit;
   }
 
   .receipt-table th,
   .receipt-table td {
-    padding: 0.5rem 0.25rem;
+    padding: 0.5rem 0.125rem;
+  }
+
+  .search-input-wrap,
+  .tx-filters-wrap {
+    max-width: 100%;
   }
 }
 
