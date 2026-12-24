@@ -159,7 +159,7 @@ sequenceDiagram
   ```json
   {
     "token": "tok_visa_7f8a9b0c1d2e3f4a...",
-    "amount": 149.99,
+    "amountCents": 14999,
     "currency": "USD",
     "idempotencyKey": "idemp_unique_12345",
     "customerEmail": "jane.doe@example.com",
@@ -189,10 +189,10 @@ sequenceDiagram
     "receipt": {
       "receiptNumber": "REC-L8K2M1-4829",
       "financials": {
-        "subtotal": 149.99,
-        "processingFee": 0.0,
-        "tax": 0.0,
-        "total": 149.99,
+        "subtotalCents": 14999,
+        "processingFeeCents": 0,
+        "taxCents": 0,
+        "totalCents": 14999,
         "currency": "USD",
         "formattedTotal": "$149.99"
       }

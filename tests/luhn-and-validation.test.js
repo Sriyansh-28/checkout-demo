@@ -11,10 +11,9 @@ const {
   validateExpiry,
   validateCvv,
   validateCardholderName,
-  isSupportedCurrency,
-  formatCurrency,
   maskCardNumber
 } = require('../src/validators/cardValidator');
+const { isSupportedCurrency, formatCents } = require('../src/money');
 
 describe('Luhn Mod-10 Checksum Algorithm Verification', () => {
   it('should validate authentic Visa test card numbers', () => {
@@ -129,7 +128,7 @@ describe('Multi-Currency Validation & Formatting', () => {
   });
 
   it('should format currency correctly with symbol', () => {
-    const formatted = formatCurrency(149.99, 'USD');
+    const formatted = formatCents(14999, 'USD');
     assert.match(formatted, /\$149\.99/);
   });
 });

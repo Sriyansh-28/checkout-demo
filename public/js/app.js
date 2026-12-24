@@ -10,14 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const state = {
     currentStep: 1,
-    baseAmountUsd: 149.99,
+    cartUsdCents: 14999, // $149.99
     currentCurrency: 'USD',
-    rates: {
-      USD: { rate: 1.0, symbol: '$', code: 'USD' },
-      EUR: { rate: 0.92, symbol: '€', code: 'EUR' },
-      GBP: { rate: 0.79, symbol: '£', code: 'GBP' },
-      INR: { rate: 86.2, symbol: '₹', code: 'INR' }
-    },
     customer: {
       name: '',
       email: '',
@@ -113,18 +107,14 @@ document.addEventListener('DOMContentLoaded', () => {
      Currency Calculation
      ========================================================================== */
 
-  function getConvertedAmount() {
-    const curr = state.rates[state.currentCurrency] || state.rates.USD;
-    const amount = (state.baseAmountUsd * curr.rate).toFixed(2);
-    return {
-      amount: parseFloat(amount),
-      formatted: `${curr.symbol}${amount}`,
-      formattedWithCode: `${curr.symbol}${amount} ${curr.code}`
-    };
+  function getCartTotal() {
+    const amountCents = window.Money.convertUsdCents(state.cartUsdCents, state.currentCurrency);
+    const formatted = window.Money.formatCents(amountCents, state.currentCurrency);
+    return { amountCents, formatted, formattedWithCode: `${formatted} ${state.currentCurrency}` };
   }
 
   function updateCurrencyUI() {
-    const converted = getConvertedAmount();
+    const converted = getCartTotal();
     if (cartItemPrice) cartItemPrice.textContent = converted.formatted;
     if (summarySubtotal) summarySubtotal.textContent = converted.formatted;
     if (summaryTotal) summaryTotal.textContent = converted.formattedWithCode;
@@ -490,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (revCardMasked) revCardMasked.textContent = `${state.payment.brand} ending in •••• ${state.payment.last4}`;
       if (revCardName) revCardName.textContent = state.payment.cardholderName.toUpperCase();
       if (revCardExpiry) revCardExpiry.textContent = state.payment.expiry;
-      if (revChargeTotal) revChargeTotal.textContent = getConvertedAmount().formattedWithCode;
+      if (revChargeTotal) revChargeTotal.textContent = getCartTotal().formattedWithCode;
 
       goToStep(3);
     });
@@ -531,13 +521,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const token = tokenRes.data.token;
-        const converted = getConvertedAmount();
+        const { amountCents } = getCartTotal();
 
         // Step B: Authorize Payment with Idempotency Key
         const idempotencyKey = `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
         const authRes = await window.VisaPaymentAPI.authorizePayment({
           token,
-          amount: converted.amount,
+          amountCents,
           currency: state.currentCurrency,
           idempotencyKey,
           customerEmail: state.customer.email,
@@ -549,7 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
             country: state.customer.country
           },
           items: [
-            { id: 'visa_cloud_ent', name: 'VisaPay Cloud Enterprise Subscription', quantity: 1, unitPrice: converted.amount }
+            { id: 'visa_cloud_ent', name: 'VisaPay Cloud Enterprise Subscription', quantity: 1, unitPriceCents: amountCents }
           ]
         });
 
@@ -684,7 +674,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td><span class="font-mono">${tx.authCode}</span></td>
           <td>${tx.cardholderName}</td>
           <td>${tx.brand} •••• ${tx.last4}</td>
-          <td><strong>${tx.currency} ${Number(tx.amount).toFixed(2)}</strong></td>
+          <td><strong>${window.Money.formatCents(tx.amountCents, tx.currency)} ${tx.currency}</strong></td>
           <td><span class="badge-status ${badgeClass}">${tx.status}</span></td>
           <td>${tx.riskLevel}</td>
           <td><time datetime="${tx.timestamp}">${dateStr}</time></td>
@@ -767,6 +757,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openReceiptModal(tx) {
     if (!receiptModal || !modalReceiptContent) return;
+    const total = `${window.Money.formatCents(tx.amountCents, tx.currency)} ${tx.currency}`;
 
     modalReceiptContent.innerHTML = `
       <div class="digital-receipt-card" style="border:none; box-shadow:none; padding:0;">
@@ -810,13 +801,13 @@ document.addEventListener('DOMContentLoaded', () => {
           <tbody>
             <tr>
               <td>Checkout Charge (${tx.cardholderName})</td>
-              <td class="text-right">${tx.currency} ${Number(tx.amount).toFixed(2)}</td>
+              <td class="text-right">${total}</td>
             </tr>
           </tbody>
           <tfoot>
             <tr class="receipt-total-row">
               <th scope="row" class="text-right">Authorized Total:</th>
-              <td class="text-right">${tx.currency} ${Number(tx.amount).toFixed(2)}</td>
+              <td class="text-right">${total}</td>
             </tr>
           </tfoot>
         </table>

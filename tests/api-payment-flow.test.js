@@ -133,7 +133,7 @@ describe('Backend Payment Service REST API', () => {
     it('should authorize a valid payment request and return receipt and telemetry', async () => {
       const payload = {
         token: validToken,
-        amount: 149.99,
+        amountCents: 14999,
         currency: 'USD',
         idempotencyKey: 'idemp_test_auth_001',
         customerEmail: 'marcus@example.com'
@@ -148,13 +148,13 @@ describe('Backend Payment Service REST API', () => {
       assert.strictEqual(res.body.isIdempotencyReplay, false);
       assert.ok(res.body.telemetry.latencyMs > 0);
       assert.ok(res.body.receipt.receiptNumber.startsWith('REC-'));
-      assert.strictEqual(res.body.receipt.financials.total, 149.99);
+      assert.strictEqual(res.body.receipt.financials.totalCents, 14999);
     });
 
     it('should enforce idempotency and return cached replay without re-charging', async () => {
       const payload = {
         token: validToken,
-        amount: 149.99,
+        amountCents: 14999,
         currency: 'USD',
         idempotencyKey: 'idemp_test_auth_001', // Exact same key
         customerEmail: 'marcus@example.com'
@@ -173,7 +173,7 @@ describe('Backend Payment Service REST API', () => {
         path: '/api/v1/authorize',
         body: {
           token: 'tok_visa_nonexistent_12345',
-          amount: 50.00,
+          amountCents: 5000,
           currency: 'USD'
         }
       });
@@ -187,7 +187,7 @@ describe('Backend Payment Service REST API', () => {
         path: '/api/v1/authorize',
         body: {
           token: validToken,
-          amount: -10,
+          amountCents: -1000,
           currency: 'USD'
         }
       });
@@ -198,7 +198,7 @@ describe('Backend Payment Service REST API', () => {
         path: '/api/v1/authorize',
         body: {
           token: validToken,
-          amount: 50,
+          amountCents: 5000,
           currency: 'INVALID_CURR'
         }
       });
@@ -223,7 +223,7 @@ describe('Backend Payment Service REST API', () => {
         path: '/api/v1/authorize',
         body: {
           token: tok,
-          amount: 15000.00,
+          amountCents: 1500000,
           currency: 'USD',
           idempotencyKey: `idemp_high_${Date.now()}`
         }
@@ -253,7 +253,7 @@ describe('Backend Payment Service REST API', () => {
         path: '/api/v1/authorize',
         body: {
           token: tok,
-          amount: 50.00,
+          amountCents: 5000,
           currency: 'USD',
           idempotencyKey: `idemp_decline_${Date.now()}`
         }

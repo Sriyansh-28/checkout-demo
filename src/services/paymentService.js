@@ -6,7 +6,11 @@
 const crypto = require('crypto');
 const tokenService = require('./tokenService');
 const transactionStore = require('./transactionStore');
-const { isSupportedCurrency, formatCurrency } = require('../validators/cardValidator');
+const { isSupportedCurrency, isWholeCents, convertUsdCents, formatCents } = require('../money');
+
+// Limits are set in US cents and converted before they are compared with an amount.
+const HIGH_VALUE_USD_CENTS = 1000000; // $10,000
+const MODERATE_VALUE_USD_CENTS = 300000; // $3,000
 
 class PaymentService {
   constructor() {
@@ -17,20 +21,20 @@ class PaymentService {
   /**
    * Evaluate fraud risk based on transaction parameters.
    * @param {object} params
-   * @param {number} params.amount
+   * @param {number} params.amountCents
    * @param {string} params.currency
    * @param {object} params.cardData
    * @returns {{ score: number, level: string, flags: string[] }}
    */
-  evaluateFraudRisk({ amount, currency, cardData }) {
+  evaluateFraudRisk({ amountCents, currency, cardData }) {
     let score = 0.05; // Base low risk
     const flags = [];
 
     // Amount thresholds
-    if (amount > 10000) {
+    if (amountCents > convertUsdCents(HIGH_VALUE_USD_CENTS, currency)) {
       score += 0.75;
       flags.push('HIGH_VALUE_TRANSACTION_THRESHOLD');
-    } else if (amount > 3000) {
+    } else if (amountCents > convertUsdCents(MODERATE_VALUE_USD_CENTS, currency)) {
       score += 0.25;
       flags.push('MODERATE_VALUE_TRANSACTION');
     }
@@ -71,7 +75,7 @@ class PaymentService {
    * Authorize a payment transaction.
    * @param {object} payload
    * @param {string} payload.token
-   * @param {number} payload.amount
+   * @param {number} payload.amountCents - Whole cents: 14999 is $149.99
    * @param {string} payload.currency
    * @param {string} [payload.idempotencyKey]
    * @param {string} [payload.customerEmail]
@@ -89,7 +93,7 @@ class PaymentService {
       };
     }
 
-    const { token, amount, currency, idempotencyKey, customerEmail, billingAddress, items } = payload;
+    const { token, amountCents, currency, idempotencyKey, customerEmail, billingAddress, items } = payload;
 
     // 1. Idempotency Key Validation & Replay Check
     if (idempotencyKey) {
@@ -135,11 +139,10 @@ class PaymentService {
     }
 
     // 3. Validate Amount
-    const parsedAmount = parseFloat(amount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+    if (!isWholeCents(amountCents)) {
       return {
         statusCode: 400,
-        body: { error: 'Amount must be a positive number greater than 0.', field: 'amount' }
+        body: { error: 'amountCents must be a whole number of cents greater than 0. For $149.99, send 14999.', field: 'amountCents' }
       };
     }
 
@@ -155,7 +158,7 @@ class PaymentService {
 
     // 5. Fraud & Risk Evaluation
     const riskAnalysis = this.evaluateFraudRisk({
-      amount: parsedAmount,
+      amountCents,
       currency: normCurrency,
       cardData: cardRecord
     });
@@ -183,7 +186,7 @@ class PaymentService {
     const totalLatency = (Date.now() - startTime) + simulatedProcessingTime;
 
     // Digital Receipt Generation
-    const formattedTotal = formatCurrency(parsedAmount, normCurrency);
+    const formattedTotal = formatCents(amountCents, normCurrency);
     const receipt = {
       receiptNumber: `REC-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`,
       merchant: {
@@ -214,15 +217,15 @@ class PaymentService {
         }
       },
       financials: {
-        subtotal: parsedAmount,
-        processingFee: 0.00,
-        tax: 0.00,
-        total: parsedAmount,
+        subtotalCents: amountCents,
+        processingFeeCents: 0,
+        taxCents: 0,
+        totalCents: amountCents,
         currency: normCurrency,
         formattedTotal
       },
       items: items && items.length > 0 ? items : [
-        { id: 'item_standard', name: 'Digital Service Checkout', quantity: 1, unitPrice: parsedAmount }
+        { id: 'item_standard', name: 'Digital Service Checkout', quantity: 1, unitPriceCents: amountCents }
       ]
     };
 
@@ -235,7 +238,7 @@ class PaymentService {
       last4: cardRecord.last4,
       maskedPan: cardRecord.maskedPan,
       cardholderName: cardRecord.cardholderName,
-      amount: parsedAmount,
+      amountCents,
       currency: normCurrency,
       status,
       declineReason,

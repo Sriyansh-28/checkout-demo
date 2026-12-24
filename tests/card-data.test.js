@@ -54,7 +54,7 @@ describe('Card data on the server', () => {
 
   it('keeps no card number and no CVV in memory after making a token and paying', async () => {
     const { body } = await post('/api/v1/tokenize', CARD);
-    await post('/api/v1/authorize', { token: body.token, amount: 10, currency: 'USD' });
+    await post('/api/v1/authorize', { token: body.token, amountCents: 1000, currency: 'USD' });
 
     const held = everythingHeldIn({ tokenService, paymentService, transactionStore });
     assert.ok(held.includes(body.token), 'the walk should at least find the token');
