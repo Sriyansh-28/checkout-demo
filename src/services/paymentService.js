@@ -36,7 +36,7 @@ class PaymentService {
     }
 
     // Test card decline triggers
-    if (cardData._cvvForTesting === '000') {
+    if (cardData.simulateDecline) {
       score = 0.99;
       flags.push('SIMULATED_TEST_DECLINE_RULE_TRIGGERED');
     }

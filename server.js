@@ -165,7 +165,12 @@ app.use((req, res, next) => {
 });
 
 // Centralized error handler
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
+  // Errors about an unreadable request carry the raw body, which can hold a card number.
+  // Answer them, but never log them.
+  if (err.status >= 400 && err.status < 500) {
+    return res.status(err.status).json({ success: false, error: 'The request could not be read.' });
+  }
   console.error('Unhandled server error:', err);
   res.status(500).json({
     success: false,
