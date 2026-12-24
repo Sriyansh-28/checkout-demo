@@ -6,7 +6,7 @@
 [![Node.js Version](https://img.shields.io/badge/Node.js-v20%2B%20%7C%20v24%2B-informational.svg)](#getting-started)
 [![Architecture: Zero-PAN Tokenization](https://img.shields.io/badge/PCI--DSS-Zero--PAN%20Tokenization-orange.svg)](#backend-payment-service-architecture)
 
-**VisaPay Flow** is a production-grade, highly accessible digital payment and checkout portal engineered to demonstrate mastery of Web & Mobile UI Engineering, Responsive Design, Section 508 & WCAG 2.0 / 2.1 AA/AAA compliance, User-Centered Design (UCD), Usability Testing, and Agile SDLC methodologies aligned with modern digital payment network architectures.
+**VisaPay Flow** is a production-grade, highly accessible digital payment and checkout portal engineered to demonstrate mastery of Web & Mobile UI Engineering, Responsive Design, Section 508 & WCAG 2.0 / 2.1 AA/AAA compliance, and User-Centered Design (UCD) aligned with modern digital payment network architectures.
 
 ---
 
@@ -121,29 +121,7 @@ sequenceDiagram
 
 ---
 
-## 3. Empirical Usability Study Benchmark (40 Participants)
-
-A controlled usability study was executed with **40 test participants** representing four distinct user archetypes:
-1. **Screen Reader Users (Blind/Low Vision):** NVDA 2024, JAWS 2024, VoiceOver iOS, TalkBack Android.
-2. **Motor Impaired Navigators:** Keyboard-only navigation, switch devices, head wands.
-3. **Senior Citizens / Low Vision & Cognitive:** High-contrast AAA users, screen zoom, dyslexia typography.
-4. **High-Speed Mobile Commuters:** One-handed touch on 320px–412px viewports.
-
-### Empirical Results Summary
-
-| Metric | Baseline UI | UCD Accessible Iteration | Net Improvement |
-|---|:---:|:---:|:---:|
-| **Average Task Completion Time** | 161.4 seconds | **67.2 seconds** | **58.4% Faster** |
-| **Average Validation Errors Encountered** | 3.8 errors | **0.4 errors** | **89.5% Error Reduction** |
-| **Keyboard Navigation Latency** | 104.2 seconds | **33.6 seconds** | **67.8% Latency Reduction** |
-| **System Usability Scale (SUS)** | 51.2 (Grade F) | **92.4 (Grade A+)** | **+41.2 Point Leap** |
-| **Checkout Abandonment / Drop-off Rate** | 47.5% | **12.5%** | **35.0% Drop-off Reduction ($p < 0.001$)** |
-
-The full 40-row dataset is persisted in [`usability-and-sdlc/usability_study_40_participants.csv`](usability-and-sdlc/usability_study_40_participants.csv) and can be re-generated anytime using `npm run data:generate`.
-
----
-
-## 4. API Reference
+## 3. API Reference
 
 ### 1. Card Tokenization
 * **Endpoint:** `POST /api/v1/tokenize`
@@ -224,7 +202,7 @@ The full 40-row dataset is persisted in [`usability-and-sdlc/usability_study_40_
 
 ---
 
-## 5. Automated Testing & Verification
+## 4. Automated Testing & Verification
 
 The project includes **46 automated unit and integration tests** built with Node.js's native test runner (`node:test` and `node:assert/strict`).
 
@@ -251,7 +229,7 @@ npm test
 
 ---
 
-## 6. Getting Started & Run Instructions
+## 5. Getting Started & Run Instructions
 
 ### Prerequisites
 * **Node.js:** v20.0.0 or higher (v24.x tested and verified)
