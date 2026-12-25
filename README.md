@@ -46,6 +46,7 @@ sequenceDiagram
 - **Paying twice.** A second request with the same idempotency key gets the first result back, even if its other fields differ. The page uses one key per checkout.
 - **Risk rules** are made up for the demo. Anything over the equivalent of $10,000 is held for review. More than five payments with one card in a minute raises the score.
 - **Storage** is memory only. Everything is lost when the server restarts, and two copies of the server share nothing.
+- **Live site.** Vercel can run several copies of the server at once. When people pay at the same moment, a payment can fail with "Token not found", and a repeated idempotency key may not be recognised. Fixing this needs storage that all the copies share.
 
 ## API
 
